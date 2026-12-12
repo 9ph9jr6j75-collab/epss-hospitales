@@ -16,7 +16,7 @@ spec.loader.exec_module(reader)
 def main():
     data = json.loads((ROOT / 'data/curacion.json').read_text())
     result = []
-    for record in data['items']:
+    for record in data['items'] + data.get('archivedItems', []):
         item = dict(record)
         doc = data['documents'][item['sourceId']]
         pdf = ROOT / 'dist' / doc['file']
@@ -40,10 +40,11 @@ def main():
             category=data['categories'][item['categoryId']], family=item.get('code', '')[:5])
         item['searchText'] = ' '.join(str(item.get(k, '')) for k in ('code', 'id', 'title', 'population', 'requiredActions', 'recording', 'cie10', 'fullText', 'hospitalApplicabilityText', 'serviceTags'))
         result.append(item)
-    catalog = {'schemaVersion': 2, 'reviewedOn': '2026-10-28', 'title': 'Fichas técnicas EPSS 2024-2028 · Hospitales',
+    catalog = {'schemaVersion': 2, 'reviewedOn': '2026-12-12', 'title': 'Fichas técnicas EPSS 2024-2028 · Hospitales',
         'scope': 'Hospitales de segundo y tercer nivel',
-        'scopeNote': 'Fichas recibidas en la recopilación del 27 de octubre de 2026. La aplicabilidad depende del servicio, población y criterios de cada ficha. La composición de una MR hospitalaria no está confirmada en las fuentes disponibles.',
-        'categories': data['categories'], 'documents': list(data['documents'].values()), 'items': result, 'notes': data['notes'], 'references': data['references']}
+        'scopeNote': 'Corte 2027 con las fichas de segundo y tercer nivel y las que aplican a hospitales en red. La aplicabilidad depende del servicio, población y criterios de cada ficha.',
+        'categories': data['categories'], 'documents': list(data['documents'].values()), 'items': [item for item in result if not item.get('historical')],
+        'archivedItems': [item for item in result if item.get('historical')], 'notes': data['notes'], 'references': data['references']}
     (ROOT / 'dist/assets/catalogo.json').write_text(json.dumps(catalog, ensure_ascii=False, indent=2))
     print(json.dumps({'items': len(result), 'pages': sum(len(i['fullReadingPages']) for i in result), 'documents': len(data['documents'])}))
 

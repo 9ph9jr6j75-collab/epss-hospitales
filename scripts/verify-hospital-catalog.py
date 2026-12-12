@@ -11,8 +11,8 @@ catalog = json.loads((ROOT / 'dist/assets/catalogo.json').read_text())
 curated = json.loads((ROOT / 'data/curacion.json').read_text())
 documents = {d['id']: d for d in catalog['documents']}
 items = {i['id']: i for i in catalog['items']}
-assert len(items) == 48
-assert Counter(i['kind'] for i in items.values()) == {'evaluation': 20, 'complementary': 28}
+assert len(items) == 49
+assert Counter(i['kind'] for i in items.values()) == {'evaluation': 19, 'complementary': 30}
 assert set(items) == {i['id'] for i in curated['items']}
 assert set(i['categoryId'] for i in items.values()) == {'03', '09', '10', '11', '12', '13', '15'}
 assert 'comp-11-gasto-per-capita-complejidad' not in items
@@ -42,7 +42,13 @@ for identity, first, last in (('12-01-1.0', 166, 169), ('12-04-1.0', 200, 203)):
     assert item['sourceStatus'] == 'general_design_fallback'
     assert [p['number'] for p in item['fullReadingPages']] == list(range(first, last + 1))
     assert documents[item['sourceId']]['pages'] == 209
-assert items['11-02-3.0']['fullTextTranscription'] is True
+archive = {item['id']: item for item in catalog['archivedItems']}
+assert archive['11-02-3.0']['fullTextTranscription'] is True
+assert archive['09-03-2.0']['replacedBy'] == '09-03-3.0'
+assert items['15-04-1.0']['kind'] == 'complementary'
+assert items['11-01-3.0']['sourcePage'] == 80
+assert items['11-02-4.0']['sourcePage'] == 82
+assert items['09-03-2-4C']['kind'] == 'complementary'
 config = json.loads((ROOT / 'dist/assets/config.json').read_text())
 assert config.get('analyticsMeasurementId') != 'G-ZF3D4DNPKB'
-print('Catálogo hospitalario verificado: 48 fichas, 20 de evaluación, 28 complementarias; fuentes y lectura íntegra conservadas; ámbitos y respaldos identificados.')
+print('Catálogo hospitalario verificado: 49 fichas, 19 de evaluación, 30 complementarias; fuentes, lectura íntegra y ámbitos comprobados.')

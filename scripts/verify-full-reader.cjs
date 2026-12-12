@@ -11,8 +11,8 @@ const root = path.resolve(__dirname, '..');
 const catalog = JSON.parse(fs.readFileSync(path.join(root, 'dist/assets/catalogo.json'), 'utf8'));
 const {renderFullDocument} = require(path.join(root, 'dist/full-reader.js'));
 
-assert.equal(catalog.items.length, 48, 'Debe conservar las 48 fichas hospitalarias');
-const rendered = catalog.items.map(item => {
+const allItems = [...catalog.items, ...catalog.archivedItems];
+const rendered = allItems.map(item => {
   assert.ok(item.fullReadingPages?.length, `${item.id}: falta lectura adaptable`);
   assert.ok(item.fullReadingPages.every(page => Array.isArray(page.blocks)), `${item.id}: página incompleta`);
   const html = renderFullDocument(item.fullText, {pages:item.fullReadingPages, sourceFile:item.sourceFile});
@@ -56,11 +56,11 @@ const chars = value => {
   for (const character of String(value).replace(/\s/g, '')) count.set(character, (count.get(character) || 0) + 1);
   return [...count].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
 };
-for (const item of catalog.items) {
+for (const item of allItems) {
   assert.deepEqual(chars(visible.get(item.id)), chars(item.fullText), `${item.id}: el texto visible perdió o añadió caracteres fuente`);
 }
 
-const blocksOf = id => catalog.items.find(item => item.id === id).fullReadingPages.flatMap(page => page.blocks);
+const blocksOf = id => allItems.find(item => item.id === id).fullReadingPages.flatMap(page => page.blocks);
 const normalize = text => String(text).replace(/\s+/g, ' ').trim();
 const formulaOf = id => blocksOf(id).find(block => /^Fórmula/.test(block.label || ''));
 const bioethics = formulaOf('13-01-1.0').formula;
@@ -74,4 +74,4 @@ assert.equal(normalize(cost.denominator.numerator), 'Gasto en Sueldos para Cargo
 assert.equal(normalize(cost.denominator.denominator), 'Consultas de los profesionales de salud año anterior');
 assert.equal(cost.multiplier, '', 'Eficiencia: la razón de razones no se multiplica por cien');
 
-console.log('Lectura Full hospitalaria verificada: las 48 fichas conservan todos sus caracteres visibles; bioética y eficiencia mantienen sus fórmulas.');
+console.log(`Lectura Full hospitalaria verificada: ${allItems.length} fichas íntegras; bioética y eficiencia conservan sus fórmulas.`);

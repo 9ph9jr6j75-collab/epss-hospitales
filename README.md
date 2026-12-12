@@ -32,11 +32,11 @@ La aplicación es estática y se sirve desde `dist/`. La identidad de publicaci�
 
 Antes de publicar, comprobar el catálogo y los documentos, las vistas Resumen y Full, la navegación, el visor PDF y la ausencia de desbordamiento horizontal en teléfono y computadora. La caché y el almacenamiento local usan el prefijo propio `epss-hospitales-dripssha`.
 
-Esta edición reúne 48 fichas: 20 de evaluación y 28 complementarias, con 57 documentos de respaldo. Incluye IAM, gestión hospitalaria, IAAS y las fichas compartidas de anemia, mamografía, eficiencia y bioética cuya aplicación hospitalaria está documentada. El complementario de gasto per cápita de áreas de salud se excluye por contradicción de ámbito.
+La actualización 2027 reúne 49 fichas activas, 19 de evaluación y 30 complementarias. Incorpora el diseño consolidado, las versiones vigentes de mamografía en red y eficiencia productiva, y la clasificación de 15-04-1.0 como ficha de apoyo. Las versiones sustituidas se pueden consultar desde sus enlaces históricos.
 
 Las descargas individuales de 12-01 y 12-04 estaban vacías. Ambas se consultan en el PDF íntegro del diseño general, páginas 166–169 y 200–203 respectivamente, con sus anexos. El Resumen identifica este respaldo y la necesidad de cotejo con una descarga individual posterior. Los otros PDF conservan sus bytes y hashes SHA-256. La ficha escaneada 11-02 utiliza la transcripción previamente revisada visualmente.
 
-`data/curacion.json` contiene la revisión documental; `scripts/build-catalog.py` compila el catálogo. El lector conserva todos los caracteres de las 48 fichas y organiza 19 tablas hospitalarias con su contexto de columna, incluidas las continuaciones entre páginas. Las fórmulas ambiguas se conservan sin reconstrucción inferida, con acceso al PDF original.
+`data/curacion.json` contiene la revisión documental. `scripts/build-catalog.py` compila el catálogo. El lector conserva el texto de las fichas y organiza las tablas hospitalarias con su contexto de columna, incluidas las continuaciones entre páginas. Las fórmulas ambiguas se conservan sin reconstrucción inferida, con acceso al PDF original.
 
 ```sh
 python3 scripts/build-catalog.py

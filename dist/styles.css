@@ -1129,3 +1129,45 @@ body { background:var(--canvas); }
 #detail-modal .edus-timing-note { margin:0 0 16px;padding:13px 15px;border-left:3px solid var(--topic,#536875);background:color-mix(in srgb,var(--topic-tint,#e6eff6) 35%,white);border-radius:0 7px 7px 0; }
 #detail-modal .edus-timing-note strong { display:block;margin:0 0 5px;font-size:13px;color:var(--topic,#536875); }
 #detail-modal .edus-timing-note p { margin:0;font-size:13px;line-height:1.7;color:#3d5a6c; }
+
+.edition-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem 1.2rem;
+  padding: .8rem 1rem;
+  margin: 0 0 1.15rem;
+  border-radius: 16px;
+  background: #e6f2f8;
+  color: #12354a;
+  border: 1px solid #bcd8e8;
+}
+.edition-strip strong { font-size: 1rem; }
+.edition-strip button { flex-shrink: 0; }
+.edition-intro {
+  padding: clamp(1.15rem, 4vw, 2.5rem);
+  border-radius: 22px;
+  color: #fff;
+  background: linear-gradient(120deg, #123950, #1a536b 70%, #216578);
+  margin-bottom: 1.2rem;
+}
+.edition-intro h1 { font-size: clamp(1.85rem, 5vw, 3rem); margin: .2rem 0 .6rem; }
+.edition-intro p { max-width: 63ch; margin: .4rem 0 1.2rem; }
+.edition-kicker { color: #c9ebf4; font-size: .85rem; font-weight: 650; }
+.edition-actions, .edition-links { display: flex; gap: .65rem 1rem; flex-wrap: wrap; align-items: center; }
+.edition-actions .btn { background: #fff; color: #123950; border-color: #d3e9f3; }
+.edition-actions .edition-institution { color: #effaff; font-weight: 650; text-decoration: underline; }
+.edition-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 1rem;
+}
+.edition-card { background: #fff; padding: 1.12rem; border: 1px solid #d3e4eb; border-radius: 16px; display: flex; flex-direction: column; }
+.edition-card h2 { font-size: 1.14rem; color: #123950; margin: 0 0 .5rem; }
+.edition-card p { margin: 0 0 .75rem; line-height: 1.55; }
+.edition-card .edition-links { margin-top: auto; }
+.edition-links .text-link, .edition-links .source-link { display: inline-flex; align-items: center; gap: .3rem; min-height: 32px; }
+.edition-note { margin-top: 1rem; }
+@media (max-width: 450px) {
+  .edition-strip { flex-wrap: wrap; }
+}

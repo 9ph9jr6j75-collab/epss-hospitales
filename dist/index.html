@@ -17,11 +17,11 @@
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20261107-h6">
+  <link rel="stylesheet" href="styles.css?v=20261212-2027">
   <link rel="stylesheet" href="document-viewer.css">
   <script defer src="full-reader.js"></script>
   <script defer src="document-viewer.js"></script>
-  <script defer src="app-v2.js?v=20261107-h6"></script>
+  <script defer src="app-v2.js?v=20261212-2027"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Ir al contenido</a>
@@ -37,6 +37,7 @@
     <div class="sidebar-label topic-nav-title">TEMAS</div>
     <nav class="side-topics" id="side-topics" aria-label="Filtrar por tema"></nav>
     <nav class="side-nav secondary-nav" aria-label="Documentación">
+      <button data-view="actualizacion-2027"><span data-icon="refresh"></span>Actualización 2027</button>
       <button data-view="cambios"><span data-icon="refresh"></span>Cambios documentados</button>
       <button data-view="fuentes"><span data-icon="file"></span>Fuentes y créditos</button>
     </nav>
@@ -47,12 +48,16 @@
       <div class="regional-identity"><span class="initiative-label">Iniciativa de la <strong>DRIPSSHA</strong> · Huetar Atlántica</span><span class="regional-name sr-only">Dirección de Red Integrada de Prestación de Servicios de Salud <b>Huetar Atlántica</b></span><span class="scope-line">Hospitales · Segundo y tercer nivel de atención</span></div>
       <div class="topbar-actions"><span class="scope-badge">Hospitales</span><div class="install-actions"><button class="install-guide-btn" id="install-btn" aria-label="Ver cómo agregar la app al teléfono o a la computadora"><span data-icon="phone"></span><span id="install-btn-label">Instalar app</span></button><button class="install-guide-btn hidden" id="install-help-btn">Cómo instalar</button></div></div>
     </header>
-    <div class="utility-bar"><div class="utility-product"><span class="utility-brand">EPSS <b>a la mano</b></span><small class="product-subtitle">Fichas técnicas · Hospitales</small></div><div class="utility-links"><button class="utility-link credits-access" data-view="fuentes" aria-label="Fuentes y créditos de la iniciativa"><span data-icon="file"></span><span class="credits-label-full">Fuentes y créditos</span><span class="credits-label-short">Créditos</span></button><button class="utility-link" data-view="cambios"><span data-icon="refresh"></span>Cambios</button><button class="utility-link codes-access" data-view="codigos"><span data-icon="codes"></span>Códigos CIE-10</button></div><div class="app-release-info"><span>Versión actualizada: <time datetime="2026-11-07T01:19-06:00">7 de noviembre de 2026, 01:19</time></span></div></div>
+    <div class="utility-bar"><div class="utility-product"><span class="utility-brand">EPSS <b>a la mano</b></span><small class="product-subtitle">Fichas técnicas · Hospitales</small></div><div class="utility-links"><button class="utility-link credits-access" data-view="fuentes" aria-label="Fuentes y créditos de la iniciativa"><span data-icon="file"></span><span class="credits-label-full">Fuentes y créditos</span><span class="credits-label-short">Créditos</span></button><button class="utility-link" data-view="cambios"><span data-icon="refresh"></span>Cambios</button><button class="utility-link codes-access" data-view="codigos"><span data-icon="codes"></span>Códigos CIE-10</button></div><div class="app-release-info"><span>Versión actualizada: <time datetime="2026-12-12T13:21-06:00">12 de diciembre de 2026, 13:21</time></span></div></div>
     <nav class="front-tabs" aria-label="Consulta hospitalaria">
       <button data-view="evaluacion" class="active" aria-current="page"><span class="tab-icon" data-icon="grid"></span><span><b>Evaluación</b><small>Indicadores de hospitales</small></span><em id="count-evaluation">…</em></button>
       <button data-view="complementarios" aria-label="Indicadores complementarios"><span class="tab-icon" data-icon="file"></span><span><b><span class="tab-label-full">Complementarios</span><span class="tab-label-short">Complement.</span></b><small>Apoyo al análisis y seguimiento</small></span><em id="count-complementary">…</em></button>
     </nav>
     <main id="main" tabindex="-1">
+      <aside id="edition-strip" class="edition-strip" aria-label="Actualización del Diseño EPSS">
+        <span><strong>Actualización 2027</strong><br><span>Fichas de hospitales e indicadores en red</span></span>
+        <button class="btn ghost" data-view="actualizacion-2027">Ver qué cambió <span data-icon="arrow"></span></button>
+      </aside>
       <noscript><div class="notice">Active JavaScript para buscar y abrir las fichas.</div></noscript>
       <section id="view-explorar" class="view">
         <div class="catalog-hero"><div class="catalog-hero-copy"><div class="eyebrow" id="catalog-eyebrow">CONSULTA HOSPITALARIA</div><h1 id="catalog-title">Indicadores de evaluación</h1><p id="catalog-intro">Encuentre qué se evalúa, a qué hospitales aplica y qué debe quedar registrado.</p></div><div class="catalog-scope"><span class="scope-label">BASE DOCUMENTAL</span><button data-view="fuentes">Fichas técnicas<br><strong>EPSS 2024-2028</strong><span aria-hidden="true">↗</span></button></div></div>
@@ -72,6 +77,38 @@
         <div id="code-groups" class="code-groups" aria-live="polite"></div>
       </section>
       <section id="view-favoritas" class="view hidden"><div class="section-heading"><div class="eyebrow">SU CONSULTA PERSONAL</div><h1>Mis favoritas</h1><p>Guarde con la estrella las fichas que consulta con frecuencia. Se conservan en este dispositivo.</p></div><div class="cards-grid" id="favorite-cards"></div><div id="recent-section"><h2 class="subsection-title">Consultadas recientemente</h2><div class="cards-grid" id="recent-cards"></div></div></section>
+      <section id="view-actualizacion-2027" class="view hidden" aria-labelledby="edition-title">
+        <header class="edition-intro">
+          <span class="edition-kicker">Segundo y tercer nivel de atención</span>
+          <h1 id="edition-title">Actualización 2027</h1>
+          <p>Consulte qué cambió en el Diseño EPSS 2024-2028 y abra la ficha correspondiente.</p>
+          <div class="edition-actions">
+            <a class="btn" href="assets/diseno-epss-2027.pdf#page=145" target="_blank" rel="noopener"><span data-icon="file"></span> Ver Diseño EPSS 2027</a>
+            <a class="edition-institution" href="https://cajacr.sharepoint.com/sites/GMDCSS/SitePages/Dise%C3%B1oEpssEjesTematicos.aspx" target="_blank" rel="noopener">Fichas en SharePoint CCSS</a>
+          </div>
+        </header>
+        <div class="edition-grid">
+          <article class="edition-card">
+            <h2>Mamografía como indicador en red</h2>
+            <p>El 09-03-3.0 reemplaza el 09-03-2.0. La evaluación se realiza a nivel institucional y se presentan resultados por RIPSS. Los complementarios permiten el monitoreo por edad y por área de adscripción.</p>
+
+            <div class="edition-links"><button class="text-link" data-open="09-03-3.0">Mamografía en red <span data-icon="arrow"></span></button><button class="text-link" data-open="comp-09-mamografia-grupo-edad">Grupos de edad <span data-icon="arrow"></span></button><button class="text-link" data-open="09-03-2-4C">Cobertura por adscripción <span data-icon="arrow"></span></button><a class="source-link" href="assets/diseno-epss-2027.pdf#page=79" target="_blank" rel="noopener">Diseño EPSS, pág. 79</a></div>
+          </article>
+          <article class="edition-card">
+            <h2>Versiones de eficiencia productiva</h2>
+            <p>El consolidado incluye 11-01-3.0 para sueldos de cargos fijos y 11-02-4.0 para tiempos extraordinarios. Ambas fichas identifican el segundo y tercer nivel dentro de su alcance. En tiempos extraordinarios, revise el ámbito del reporte que describe la ficha.</p>
+
+            <div class="edition-links"><button class="text-link" data-open="11-01-3.0">Sueldos de cargos fijos <span data-icon="arrow"></span></button><button class="text-link" data-open="11-02-4.0">Tiempos extraordinarios <span data-icon="arrow"></span></button><a class="source-link" href="assets/diseno-epss-2027.pdf#page=80" target="_blank" rel="noopener">Diseño EPSS, págs. 80 a 82</a></div>
+          </article>
+          <article class="edition-card">
+            <h2>Fichas del segundo y tercer nivel</h2>
+            <p>El apartado 6 reúne las referencias hospitalarias. Ubica el 15-04-1.0 de infecciones asociadas a la atención en salud como ficha de apoyo. Para puerta-aguja, la ficha individual 10-01-1.1 es posterior a la 10-01-1.0 que cita el consolidado.</p>
+
+            <div class="edition-links"><button class="text-link" data-open="15-04-1.0">Ficha de apoyo IAAS <span data-icon="arrow"></span></button><button class="text-link" data-open="10-01-1.1">Ficha individual de puerta-aguja <span data-icon="arrow"></span></button><a class="source-link" href="assets/diseno-epss-2027.pdf#page=145" target="_blank" rel="noopener">Diseño EPSS, págs. 145 a 192</a></div>
+          </article>
+        </div>
+        <p class="edition-note small-text">Las fichas con alcance hospitalario se mantienen mientras el diseño no indique un retiro o una versión de reemplazo.</p>
+      </section>
       <section id="view-cambios" class="view hidden"><div class="section-heading"><div class="eyebrow">CAMBIOS CON RESPALDO DOCUMENTAL</div><h1>Modificaciones de las fichas</h1><p>Consulte qué cambió y abra la fuente correspondiente.</p></div><div class="notice"><span data-icon="refresh"></span><div><b>Las modificaciones también están dentro de cada ficha.</b><p>El Resumen y la versión Completa corresponden a la misma fuente. Este historial ayuda a reconocer las diferencias entre versiones.</p></div></div><div class="updates-list" id="updates"></div><h2 class="subsection-title">Precisiones para la consulta</h2><div class="updates-list" id="interpretation-notes"></div></section>
       <section id="view-fuentes" class="view hidden">
         <div class="section-heading"><div class="eyebrow">RESPALDO DE LA CONSULTA</div><h1>Fuentes y créditos</h1><p>Fichas técnicas EPSS 2024-2028, con su código y versión identificados.</p></div>

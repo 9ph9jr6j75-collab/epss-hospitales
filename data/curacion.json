@@ -40,9 +40,7 @@
           "criteria": "Identifica la población con diagnóstico registrado en las atenciones de consulta externa. Una hemoglobina baja sin este diagnóstico no equivale al registro diagnóstico que usa la ficha."
         }
       ],
-      "essentialNotes": [
-        "El PDF de menores remite en inclusión y exclusión a 03-01-2.0, aunque su encabezado y población corresponden a resolución en seis a menos de 24 meses. No se corrige esa referencia interna por inferencia."
-      ],
+      "essentialNotes": [],
       "calculation": "Casos con diagnóstico de anemia y hemoglobina diagnóstica <11 g/dL (más rango de edad cuando corresponde) ÷ casos con diagnóstico de anemia del periodo × 100.",
       "changes": [],
       "id": "comp-03-hb-diagnostico-menores",
@@ -62,6 +60,14 @@
       "serviceTags": [
         "Consulta externa",
         "Laboratorio clínico"
+      ],
+      "officialCodes": [
+        "03-02-1C"
+      ],
+      "designPage": 101,
+      "documentWarning": "El encabezado trata la resolución de anemia de 6 a menos de 24 meses. En las inclusiones y exclusiones se cita 03-01-2.0, correspondiente al tamizaje. Confirme el criterio de selección.",
+      "sourceWarningPages": [
+        1
       ]
     },
     {
@@ -114,7 +120,11 @@
       "serviceTags": [
         "Consulta externa",
         "Laboratorio clínico"
-      ]
+      ],
+      "officialCodes": [
+        "03-03-1C"
+      ],
+      "designPage": 103
     },
     {
       "sourceMember": "03_ANEMIA_HB_SEGUIMIENTO_MENORES2A_V2.pdf",
@@ -167,7 +177,11 @@
       "serviceTags": [
         "Consulta externa",
         "Laboratorio clínico"
-      ]
+      ],
+      "officialCodes": [
+        "03-02-2C"
+      ],
+      "designPage": 100
     },
     {
       "sourceMember": "03_ANEMIA_HB_SEGUIMIENTO_NIÑAS10A_V3.pdf",
@@ -220,7 +234,11 @@
       "serviceTags": [
         "Consulta externa",
         "Laboratorio clínico"
-      ]
+      ],
+      "officialCodes": [
+        "03-03-2C"
+      ],
+      "designPage": 102
     },
     {
       "sourceMember": "03-02-2.0_ANE_MENORES.pdf",
@@ -280,6 +298,9 @@
       "serviceTags": [
         "Consulta externa",
         "Laboratorio clínico"
+      ],
+      "officialCodes": [
+        "03-02-2.0"
       ]
     },
     {
@@ -340,6 +361,9 @@
       "serviceTags": [
         "Consulta externa",
         "Laboratorio clínico"
+      ],
+      "officialCodes": [
+        "03-03-3.0"
       ]
     },
     {
@@ -351,12 +375,16 @@
       "requiredActions": [
         "Calcular cobertura bienal para cada grupo de edad con su denominador correspondiente. Los códigos son 09-03-2-1C, 09-03-2-2C y 09-03-2-3C."
       ],
-      "timing": [],
+      "timing": [
+        "Cobertura de dos años, con reporte anual."
+      ],
       "recording": [
         "Consultar el cubo de procedimientos EPSS y la adscripción del EDUS, los listados del mamógrafo móvil y la estimación de población de la DAE."
       ],
       "pitfalls": [],
-      "essentialNotes": [],
+      "essentialNotes": [
+        "Este desglose se utiliza para el seguimiento de la cobertura. La ficha complementaria no fija una meta de cumplimiento."
+      ],
       "cie10": [],
       "levels": [
         "Primer Nivel",
@@ -385,7 +413,18 @@
       "serviceTags": [
         "Consulta externa",
         "Mamografía"
-      ]
+      ],
+      "officialCodes": [
+        "09-03-2-1C",
+        "09-03-2-2C",
+        "09-03-2-3C"
+      ],
+      "officialCodeLabels": {
+        "09-03-2-1C": "Mujeres de 40 a 49 años",
+        "09-03-2-2C": "Mujeres de 50 a 69 años",
+        "09-03-2-3C": "Mujeres de 70 a 74 años"
+      },
+      "designPage": 136
     },
     {
       "id": "09-03-3.0",
@@ -404,7 +443,7 @@
       ],
       "pitfalls": [],
       "essentialNotes": [
-        "La meta aplica hasta el nivel de RIPSS. El cálculo por área de salud se usa para monitoreo y análisis complementario."
+        "Según la ficha individual, la meta es institucional y se evalúa hasta el nivel de las RIPSS. El cálculo por área de adscripción sirve para monitoreo y análisis. No se establece una meta por área ni por hospital."
       ],
       "cie10": [],
       "levels": [
@@ -412,7 +451,7 @@
         "Segundo Nivel",
         "Tercer Nivel"
       ],
-      "target": "Meta institucional al 2028: 40 %. Línea base: 36 %.",
+      "target": "Ficha individual 09-03-3.0. Meta institucional para 2028 del 40 %, con línea base del 36 %. Pendiente de conciliación documental.",
       "calculation": "Mujeres de 40 a 74 años con mamografía en el bienio ÷ estimación poblacional DAE del grupo de edad × 100.",
       "sourceStatus": "individual_2027",
       "sourceLabel": "Ficha técnica incorporada al diseño 2027",
@@ -432,7 +471,12 @@
       "serviceTags": [
         "Consulta externa",
         "Mamografía"
-      ]
+      ],
+      "officialCodes": [
+        "09-03-3.0"
+      ],
+      "documentWarning": "La ficha individual 09-03-3.0 indica una meta institucional de 40 % para 2028 y una línea base de 36 %. El Diseño EPSS 2027 indica una meta en construcción. Confirme la meta aplicable con la Dirección Compra de Servicios de Salud antes de evaluar el cumplimiento.",
+      "designPage": 79
     },
     {
       "sourceMember": "10_ ATENCIONES_AGUJA_(V_1_0).pdf",
@@ -482,7 +526,11 @@
       "sourceLabel": "Ficha publicada · versión 1.0",
       "sourceStatus": "published_download",
       "effectiveFrom": null,
-      "sourceId": "doc-cc582fd601a324cd"
+      "sourceId": "doc-cc582fd601a324cd",
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "10-01-1.1"
+      ]
     },
     {
       "sourceMember": "10_ATENCIONES_BALON_(V_1_0).pdf",
@@ -532,7 +580,11 @@
       "sourceLabel": "Ficha publicada · versión 1.0",
       "sourceStatus": "published_download",
       "effectiveFrom": null,
-      "sourceId": "doc-885cf59be2fe5d4f"
+      "sourceId": "doc-885cf59be2fe5d4f",
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "10-02-1.0"
+      ]
     },
     {
       "sourceMember": "10_MEDIANA_TPA_MENOR_30_MIN_(V_1_0).pdf",
@@ -583,7 +635,13 @@
       "sourceLabel": "Ficha publicada · versión 1.0",
       "sourceStatus": "published_download",
       "effectiveFrom": null,
-      "sourceId": "doc-9dba3beadc94f976"
+      "sourceId": "doc-9dba3beadc94f976",
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "10-01-1.1"
+      ],
+      "designPage": 145,
+      "documentWarning": "La mediana del tiempo puerta-aguja tiene ficha individual. El inventario hospitalario del Diseño EPSS 2027 (pp. 145 y 146) no la enumera por separado. Confirme su uso para el período evaluado."
     },
     {
       "sourceMember": "10_TPA_MEDIBLE_(V_1_0).pdf",
@@ -633,7 +691,11 @@
       "sourceLabel": "Ficha publicada · versión 1.0",
       "sourceStatus": "published_download",
       "effectiveFrom": null,
-      "sourceId": "doc-cd79ec4c06067aaa"
+      "sourceId": "doc-cd79ec4c06067aaa",
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "10-01-1.1"
+      ]
     },
     {
       "sourceMember": "10_TRASLADO_TpPP_MENOR_60_MIN_(V_1_0).pdf",
@@ -682,7 +744,11 @@
       "sourceLabel": "Ficha publicada · versión 1.0",
       "sourceStatus": "published_download",
       "effectiveFrom": null,
-      "sourceId": "doc-571bf0c83ec20ef3"
+      "sourceId": "doc-571bf0c83ec20ef3",
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "10-03-1.0"
+      ]
     },
     {
       "sourceMember": "10_TRASLADO_TPB_MENOR_60_MIN_(V_1_0).pdf",
@@ -732,7 +798,11 @@
       "sourceLabel": "Ficha publicada · versión 1.0",
       "sourceStatus": "published_download",
       "effectiveFrom": null,
-      "sourceId": "doc-e1960bf22c41f7a4"
+      "sourceId": "doc-e1960bf22c41f7a4",
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "10-03-1.0"
+      ]
     },
     {
       "sourceMember": "10_ATENCIONES_TRASLADO_BALON_(V_1_0).pdf",
@@ -780,7 +850,12 @@
       "sourceLabel": "Ficha publicada · versión 1.0",
       "sourceStatus": "published_download",
       "effectiveFrom": null,
-      "sourceId": "doc-fae884df0499c3bd"
+      "sourceId": "doc-fae884df0499c3bd",
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "10-03-1.0"
+      ],
+      "designPage": 155
     },
     {
       "sourceMember": "10_01_1_1_PORCENTAJE_ TPA_MENOR_30_MIN (V_1_1).pdf",
@@ -811,7 +886,7 @@
         "La ficha no enumera códigos CIE-10; no se agregan códigos por inferencia."
       ],
       "essentialNotes": [
-        "La línea base publicada es 65 %.",
+        "La línea base de la ficha individual 10-01-1.1 es 65 %.",
         "Se conserva la diferencia de periodicidad entre el apartado Meta y el campo Periodicidad; debe confirmarse el calendario aplicable con el instrumento de evaluación."
       ],
       "target": "100 % de los casos elegibles con TPA ≤30 minutos.",
@@ -834,7 +909,19 @@
       "sourceLabel": "Ficha publicada · versión 1.1",
       "sourceStatus": "published_download",
       "effectiveFrom": null,
-      "sourceId": "doc-a98330d8e2c0c167"
+      "sourceId": "doc-a98330d8e2c0c167",
+      "officialCodes": [
+        "10-01-1.1"
+      ],
+      "previousCodes": [
+        "10-01-1.0"
+      ],
+      "designPage": 149,
+      "documentWarning": "El Diseño EPSS 2027 (10-01-1.0) indica una línea base de 68 %. La ficha individual 10-01-1.1 indica 65 % y exige expresamente el registro de aguja en los casos del numerador y del denominador. Confirme la versión aplicable antes de comparar resultados.",
+      "sourceWarningPages": [
+        1,
+        2
+      ]
     },
     {
       "sourceMember": "10_02_1_0_TIEMPO_PUERTA_BALON_MENOR_90_MIN.pdf",
@@ -885,7 +972,10 @@
       "sourceLabel": "Ficha publicada · versión 1.0",
       "sourceStatus": "published_download",
       "effectiveFrom": null,
-      "sourceId": "doc-763bd34d35b832d3"
+      "sourceId": "doc-763bd34d35b832d3",
+      "officialCodes": [
+        "10-02-1.0"
+      ]
     },
     {
       "sourceMember": "10_03_1_0_TIEMPO_PRIMERA_PUERTA_BALON_MENOR_120_MIN.pdf",
@@ -937,7 +1027,10 @@
       "sourceLabel": "Ficha publicada · versión 1.0",
       "sourceStatus": "published_download",
       "effectiveFrom": null,
-      "sourceId": "doc-080d082ddb39fb26"
+      "sourceId": "doc-080d082ddb39fb26",
+      "officialCodes": [
+        "10-03-1.0"
+      ]
     },
     {
       "sourceMember": "10_04_1_0_REFERENCIA_PROGRAMA_REHABILITACIÓN_CARDÍACA.pdf",
@@ -966,7 +1059,7 @@
       ],
       "essentialNotes": [
         "El programa debe ser una serie ordenada de actividades que, en conjunto, cumplan los criterios mínimos de homologación de la Dirección Compra de Servicios de Salud.",
-        "Línea base 20 %. La diferencia de periodicidad de la ficha debe confirmarse con el instrumento de evaluación."
+        "La línea base publicada es 20 %."
       ],
       "target": "100 % de los casos elegibles egresados con referencia al programa.",
       "levels": [
@@ -988,7 +1081,15 @@
       "sourceLabel": "Ficha publicada · versión 1.0",
       "sourceStatus": "published_download",
       "effectiveFrom": null,
-      "sourceId": "doc-6fd970d1ae0220af"
+      "sourceId": "doc-6fd970d1ae0220af",
+      "officialCodes": [
+        "10-04-1.0"
+      ],
+      "designPage": 157,
+      "documentWarning": "En la meta se indica periodicidad anual y en el campo de periodicidad se indica bienal. Confirme el calendario con el instrumento de evaluación.",
+      "sourceWarningPages": [
+        1
+      ]
     },
     {
       "sourceMember": "10_05_1_0_ATENCION_PROGRAMA_REHABILITACIÓN_CARDÍACA.pdf",
@@ -1039,7 +1140,15 @@
       "sourceLabel": "Ficha publicada · versión 1.0",
       "sourceStatus": "published_download",
       "effectiveFrom": null,
-      "sourceId": "doc-27fa79fd6cf30076"
+      "sourceId": "doc-27fa79fd6cf30076",
+      "officialCodes": [
+        "10-05-1.0"
+      ],
+      "designPage": 145,
+      "documentWarning": "Existe una ficha individual 10-05-1.0. El inventario hospitalario del Diseño EPSS 2027 (pp. 145 y 146) no la enumera. Confirme su inclusión para el período evaluado con la Dirección Compra de Servicios de Salud.",
+      "sourceWarningPages": [
+        1
+      ]
     },
     {
       "id": "11-01-3.0",
@@ -1057,7 +1166,9 @@
       "recording": [
         "Usar Presupuesto SAP ERP y los cubos EDUS de Consulta Externa y Urgencias."
       ],
-      "pitfalls": [],
+      "pitfalls": [
+        "La ficha excluye las áreas de salud de gestión interna sin gasto salarial básico en el año precedente."
+      ],
       "essentialNotes": [],
       "cie10": [],
       "levels": [
@@ -1088,6 +1199,9 @@
         "Gestión presupuestaria",
         "Consulta externa",
         "Urgencias/Emergencias"
+      ],
+      "officialCodes": [
+        "11-01-3.0"
       ]
     },
     {
@@ -1097,15 +1211,18 @@
       "title": "Comportamiento del gasto en tiempos extraordinarios",
       "population": "Áreas de salud de gestión interna y segundo y tercer nivel de atención, según la ficha.",
       "requiredActions": [
-        "Comparar entre años el gasto en tiempos extraordinarios por consulta producida en ese horario."
+        "Comparar entre años el gasto en tiempos extraordinarios por consulta. Incluir las consultas de profesionales de salud médicos y no médicos en el horario definido."
       ],
       "timing": [
-        "Medición anual y monitoreos trimestrales en marzo, junio y septiembre."
+        "Computar las atenciones de 16:00 a 06:00 del día siguiente. Medición anual con monitoreos en marzo, junio y septiembre."
       ],
       "recording": [
-        "Consultar el Módulo de Presupuesto de SAP ERP y el cubo de Consulta Externa del EDUS conforme a las posiciones y horarios descritos en la ficha."
+        "Revisar el gasto en tiempos extraordinarios en el módulo de Presupuesto de SAP ERP y las atenciones entre las 16:00 y las 06:00 del día siguiente en el cubo de Consulta Externa del EDUS."
       ],
-      "pitfalls": [],
+      "pitfalls": [
+        "Excluir la producción de los EBAIS vespertinos.",
+        "Excluir las áreas de salud de gestión externa y las de gestión interna sin gasto en tiempos extraordinarios o sin producción en ese horario durante el período evaluado."
+      ],
       "essentialNotes": [],
       "cie10": [],
       "levels": [
@@ -1136,6 +1253,9 @@
         "Gestión presupuestaria",
         "Consulta externa",
         "Urgencias/Emergencias"
+      ],
+      "officialCodes": [
+        "11-02-4.0"
       ]
     },
     {
@@ -1179,7 +1299,11 @@
       "sourceLabel": "Ficha complementaria publicada · versión 1.0",
       "sourceId": "doc-4f85b16ff1412579",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "12-02-1.0"
+      ]
     },
     {
       "sourceMember": "12_PORCENTAJE_AMBULATORIZACIÓN_QUIRÚRGICA.pdf",
@@ -1223,7 +1347,11 @@
       "sourceLabel": "Ficha complementaria publicada · versión 1.0",
       "sourceId": "doc-e8548b4342e07ddc",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "12-02-1.0"
+      ]
     },
     {
       "sourceMember": "12_AUSENTISMO_NETO.pdf",
@@ -1267,7 +1395,11 @@
       "sourceLabel": "Ficha complementaria publicada · versión 1.0",
       "sourceId": "doc-f3f57f954e968e2c",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "12-02-1.0"
+      ]
     },
     {
       "sourceMember": "12_BRECHA_OFERTA_DEMANDA_CONSULTA_ESPECIALIZADA.pdf",
@@ -1310,7 +1442,11 @@
       "sourceLabel": "Ficha complementaria publicada · versión 1.0",
       "sourceId": "doc-a747f50345b7cd46",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "12-02-1.0"
+      ]
     },
     {
       "sourceMember": "12_CITAS_PENDIENTES_ESPECIALIDAD_MÉDICA.pdf",
@@ -1354,7 +1490,11 @@
       "sourceLabel": "Ficha complementaria publicada · versión 1.0",
       "sourceId": "doc-52f633df99c8ff0a",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "12-02-1.0"
+      ]
     },
     {
       "sourceMember": "12_TIEMPO_PROM_CIRUGIAAMBULATORIA.pdf",
@@ -1375,9 +1515,7 @@
         "Fuente: Módulo Quirúrgico SIAH."
       ],
       "pitfalls": [],
-      "essentialNotes": [
-        "La definición describe un promedio en días, pero la fórmula imprime × 100. Se conserva la discrepancia y requiere aclaración antes de replicar el cálculo."
-      ],
+      "essentialNotes": [],
       "target": "Referencia histórica: verde < 501 días; amarillo 501 a < 789 días; rojo ≥ 789 días.",
       "levels": [
         "Segundo Nivel",
@@ -1397,7 +1535,16 @@
       "sourceLabel": "Ficha complementaria publicada · versión 1.0",
       "sourceId": "doc-6936a28a5f6ea4a0",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "12-02-1.0"
+      ],
+      "designPage": 169,
+      "documentWarning": "La definición describe un promedio en días. La fórmula impresa multiplica el cociente por 100. Confirme el factor con la Dirección Compra de Servicios de Salud antes de calcular o comparar tiempos de espera.",
+      "sourceWarningPages": [
+        1
+      ]
     },
     {
       "sourceMember": "12_TIEMPO_PROM_ESPECIALIDADES.pdf",
@@ -1419,9 +1566,7 @@
         "Fuente: SIAC. Registrar fecha de cita y fecha de registro."
       ],
       "pitfalls": [],
-      "essentialNotes": [
-        "La definición describe un promedio en días, pero la fórmula imprime × 100. Se conserva la discrepancia y requiere aclaración antes de replicar el cálculo."
-      ],
+      "essentialNotes": [],
       "target": "No establece meta numérica; seguimiento del resultado y la línea base publicada.",
       "levels": [
         "Segundo Nivel",
@@ -1441,7 +1586,16 @@
       "sourceLabel": "Ficha complementaria publicada · versión 1.0",
       "sourceId": "doc-c75eb196afeaa64b",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "12-02-1.0"
+      ],
+      "designPage": 167,
+      "documentWarning": "La definición describe un promedio en días. La fórmula impresa multiplica el cociente por 100. Confirme el factor con la Dirección Compra de Servicios de Salud antes de calcular o comparar tiempos de espera.",
+      "sourceWarningPages": [
+        1
+      ]
     },
     {
       "sourceMember": "12_TIEMPO_PROM_PROCEDIMIENTOS.pdf",
@@ -1463,9 +1617,7 @@
         "Fuente: SIAC. Registrar fecha de cita y fecha de registro."
       ],
       "pitfalls": [],
-      "essentialNotes": [
-        "La definición describe un promedio en días, pero la fórmula imprime × 100. Se conserva la discrepancia y requiere aclaración antes de replicar el cálculo."
-      ],
+      "essentialNotes": [],
       "target": "No establece meta numérica; seguimiento del resultado y la línea base publicada.",
       "levels": [
         "Segundo Nivel",
@@ -1485,7 +1637,16 @@
       "sourceLabel": "Ficha complementaria publicada · versión 1.0",
       "sourceId": "doc-430dc9abc9a3454b",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "12-02-1.0"
+      ],
+      "designPage": 168,
+      "documentWarning": "La definición describe un promedio en días. La fórmula impresa multiplica el cociente por 100. Confirme el factor con la Dirección Compra de Servicios de Salud antes de calcular o comparar tiempos de espera.",
+      "sourceWarningPages": [
+        1
+      ]
     },
     {
       "sourceMember": "12_PROPORCION_ESTANCIAPROLONGADA.pdf",
@@ -1529,7 +1690,11 @@
       "sourceLabel": "Ficha complementaria publicada · versión 1.0",
       "sourceId": "doc-733cc54105892c66",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "12-03-1.0"
+      ]
     },
     {
       "sourceMember": "12_PORCENTAJE_HOPITALIZACIONES_PREVENIBLES.pdf",
@@ -1572,7 +1737,11 @@
       "sourceLabel": "Ficha complementaria publicada · versión 1.0",
       "sourceId": "doc-2afa2c02844af8b9",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "12-03-1.0"
+      ]
     },
     {
       "sourceMember": "12_MORTALIDAD_BRUTA.pdf",
@@ -1616,7 +1785,11 @@
       "sourceLabel": "Ficha complementaria publicada · versión 1.0",
       "sourceId": "doc-60c90971b0f3bd1d",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "12-05-1.0"
+      ]
     },
     {
       "sourceMember": "12_TASA_REINGRESO24H.pdf",
@@ -1659,7 +1832,11 @@
       "sourceLabel": "Ficha complementaria publicada · versión 1.0",
       "sourceId": "doc-f39fcdf63da2ad01",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "12-01-1.0"
+      ]
     },
     {
       "sourceMember": "12_PORCENTAJE_REINGRESO30D.pdf",
@@ -1703,7 +1880,11 @@
       "sourceLabel": "Ficha complementaria publicada · versión 1.0",
       "sourceId": "doc-4011b79b96c6b84e",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "12-03-1.0"
+      ]
     },
     {
       "sourceMember": "12_TASA_REINGRESO72H.pdf",
@@ -1746,7 +1927,11 @@
       "sourceLabel": "Ficha complementaria publicada · versión 1.0",
       "sourceId": "doc-1d30d518e07171e0",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "12-01-1.0"
+      ]
     },
     {
       "sourceMember": "12_APROVECHAMIENTO_TIEMPO_QUIRÓFANO_DISPONIBLE.pdf",
@@ -1790,7 +1975,11 @@
       "sourceLabel": "Ficha complementaria publicada · versión 1.0",
       "sourceId": "doc-f3b8f36940cc7a6b",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [],
+      "relatedEvaluationCodes": [
+        "12-03-1.0"
+      ]
     },
     {
       "sourceMember": "12_01_1_0_INDICE__UTILIZACIÓN_TIEMPO_EN_EMERGENCIAS.pdf",
@@ -1817,9 +2006,7 @@
         "El tiempo de espera y el de permanencia miden etapas diferentes; no sustituir uno por otro."
       ],
       "essentialNotes": [
-        "Respaldo: diseño general EPSS 2024-2028. El PDF individual recibido no contenía datos legibles; esta ficha utiliza las páginas correspondientes del documento base y no acredita una actualización posterior.",
-        "La fuente imprime desigualdades inconsistentes en los intervalos amarillo y rosado. Se conserva el documento completo; la meta expresada por la ficha es proximidad ajustada igual o menor que cero (verde).",
-        "La descarga individual recibida estaba vacía. Se conserva como respaldo la ficha y sus anexos del diseño general; falta cotejarla con una descarga individual posterior."
+        "Se presenta el diseño general como respaldo porque el archivo individual estaba vacío. Verifique también el Diseño EPSS 2027 antes de aplicar los anexos."
       ],
       "target": "Proximidad ajustada ≤ 0 (verde).",
       "levels": [
@@ -1843,7 +2030,15 @@
       "sourceStatus": "general_design_fallback",
       "effectiveFrom": null,
       "sourcePage": 166,
-      "sourceEndPage": 169
+      "sourceEndPage": 169,
+      "officialCodes": [
+        "12-01-1.0"
+      ],
+      "designPage": 160,
+      "documentWarning": "Los intervalos amarillo y rosado tienen desigualdades inconsistentes. Confirme los límites antes de clasificar resultados por color.",
+      "sourceWarningPages": [
+        167
+      ]
     },
     {
       "sourceMember": "12_02_1_0_INDICE_APROVECHAMIENTO_CUPO_CONSULTA_ESPECIALIZADA.pdf",
@@ -1868,12 +2063,9 @@
         "Fuente: Cubo de Consulta Externa EDUS. Datos utilizados: cupos y horas programadas, consultas y horas utilizadas, altas y citas nuevas."
       ],
       "pitfalls": [
-        "La calidad de la atención y las particularidades de cada especialidad deben considerarse antes de ajustar cupos o reducir atenciones previas al alta.",
-        "No resolver por inferencia la contradicción ≥ 1 / ≤ 1 de la razón altas/citas nuevas; requiere aclaración de la fuente."
+        "La calidad de la atención y las particularidades de cada especialidad deben considerarse antes de ajustar cupos o reducir atenciones previas al alta."
       ],
-      "essentialNotes": [
-        "La fuente imprime desigualdades inconsistentes en los intervalos amarillo y rosado. Se conserva el documento completo; la meta expresada por la ficha es proximidad ajustada igual o menor que cero (verde)."
-      ],
+      "essentialNotes": [],
       "target": "Proximidad ajustada ≤ 0 (verde); revisar discrepancia de la razón altas/citas nuevas.",
       "levels": [
         "Segundo Nivel",
@@ -1894,7 +2086,17 @@
       "successCriterion": "Proximidad ajustada ≤ 0 (verde); revisar discrepancia de la razón altas/citas nuevas.",
       "sourceId": "doc-45dd2e4726f1c893",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [
+        "12-02-1.0"
+      ],
+      "designPage": 163,
+      "documentWarning": "Para la razón de altas respecto a citas nuevas, la ficha indica ≥ 1 (p. 4) y el anexo 3 indica ≤ 1 (p. 9). Confirme qué criterio aplicar. Los intervalos amarillo y rosado tienen desigualdades inconsistentes. Confirme los límites antes de clasificar resultados por color.",
+      "sourceWarningPages": [
+        3,
+        4,
+        9
+      ]
     },
     {
       "sourceMember": "12_03_1_0_RENDIMIENTO_USO_CAMA_HOSPITALARIA.pdf",
@@ -1924,7 +2126,6 @@
         "El porcentaje de ocupación requiere valoración diferenciada con pocas camas; la ficha señala diferencias entre centros de más de 50 camas y de menor dotación."
       ],
       "essentialNotes": [
-        "La fuente imprime desigualdades inconsistentes en los intervalos amarillo y rosado. Se conserva el documento completo; la meta expresada por la ficha es proximidad ajustada igual o menor que cero (verde).",
         "La ficha reagrupa históricamente la UP 2206 con periféricos 3 y la UP 2705 con periféricos 1; conservar esa salvedad al comparar sus tablas de referencia.",
         "Para determinar el rango de proximidad por exceso, la ficha considera como referencia el centro con el máximo registro según el tipo de centro analizado."
       ],
@@ -1948,7 +2149,15 @@
       "successCriterion": "Proximidad ajustada ≤ 0 (verde).",
       "sourceId": "doc-258674e104ef9876",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [
+        "12-03-1.0"
+      ],
+      "designPage": 173,
+      "documentWarning": "Los intervalos amarillo y rosado tienen desigualdades inconsistentes. Confirme los límites antes de clasificar resultados por color.",
+      "sourceWarningPages": [
+        4
+      ]
     },
     {
       "sourceMember": "12_04_1_0_ÍNDICE_ESTANCIA_AJUSTADO_RIESGO_VS_PORCENTAJE_OCUPACIÓN.pdf",
@@ -1978,9 +2187,7 @@
         "Las desviaciones del IEAC requieren analizar complejidad, epidemiología, demografía, acceso, recursos y otras variables no incluidas en el modelo."
       ],
       "essentialNotes": [
-        "Respaldo: diseño general EPSS 2024-2028. El PDF individual recibido no contenía datos legibles; esta ficha utiliza las páginas correspondientes del documento base y no acredita una actualización posterior.",
-        "La fuente imprime desigualdades inconsistentes en los intervalos amarillo y rosado. Se conserva el documento completo; la meta expresada por la ficha es proximidad ajustada igual o menor que cero (verde).",
-        "La descarga individual recibida estaba vacía. Se conserva como respaldo la ficha y sus anexos del diseño general; falta cotejarla con una descarga individual posterior."
+        "Se presenta el diseño general como respaldo porque el archivo individual estaba vacío. Verifique también el Diseño EPSS 2027 antes de aplicar los anexos."
       ],
       "target": "Grupo 1: IEAC = 1 y ocupación de 85 % a 100 %; proximidad ajustada 0 (verde).",
       "levels": [
@@ -2004,7 +2211,15 @@
       "sourceStatus": "general_design_fallback",
       "effectiveFrom": null,
       "sourcePage": 200,
-      "sourceEndPage": 203
+      "sourceEndPage": 203,
+      "officialCodes": [
+        "12-04-1.0"
+      ],
+      "designPage": 181,
+      "documentWarning": "Los intervalos amarillo y rosado tienen desigualdades inconsistentes. Confirme los límites antes de clasificar resultados por color.",
+      "sourceWarningPages": [
+        201
+      ]
     },
     {
       "sourceMember": "12_05_1_0_INDICE_MORTALIDAD_AJUSTADO_POR_RIESGO.pdf",
@@ -2032,10 +2247,7 @@
         "El IMHAR no debe utilizarse con un enfoque punitivo. Las desviaciones requieren investigar variables locales y determinantes no contempladas por el modelo.",
         "No confundir mortalidad bruta con mortalidad ajustada ni interpretar un resultado aislado sin intervalo de confianza."
       ],
-      "essentialNotes": [
-        "La fuente imprime desigualdades inconsistentes en los intervalos amarillo y rosado. Se conserva el documento completo; la meta expresada por la ficha es proximidad ajustada igual o menor que cero (verde).",
-        "La fuente alterna una norma de IMHAR = 1 con comparaciones frente a la tasa institucional; también llama “estancias observadas” a una variable dentro de este cálculo de muertes. Se conserva el texto íntegro y no se resuelven estas discrepancias por inferencia."
-      ],
+      "essentialNotes": [],
       "target": "Categoría 3: mortalidad coincidente con la predicción del modelo; proximidad ajustada 0 (verde).",
       "levels": [
         "Segundo Nivel",
@@ -2063,7 +2275,16 @@
       "successCriterion": "Categoría 3: mortalidad coincidente con la predicción del modelo; proximidad ajustada 0 (verde).",
       "sourceId": "doc-6504d02cf24f1c1a",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [
+        "12-05-1.0"
+      ],
+      "designPage": 184,
+      "documentWarning": "El IMHAR se compara con 1 en el cálculo y con la tasa institucional en la meta. La ficha menciona estancias observadas entre las variables de mortalidad. Los intervalos amarillo y rosado tienen desigualdades inconsistentes. Confirme los límites antes de clasificar resultados por color.",
+      "sourceWarningPages": [
+        3,
+        4
+      ]
     },
     {
       "sourceMember": "13-01-1.0_FUNCIONAMIENTO CBC_ 2024-2028.pdf",
@@ -2108,6 +2329,9 @@
       "hospitalApplicabilityText": "Niveles II y III · Comités de Bioética Clínica de hospitales. Se evalúan los ítems del formulario aplicables al establecimiento.",
       "serviceTags": [
         "Comité de Bioética Clínica"
+      ],
+      "officialCodes": [
+        "13-01-1.0"
       ]
     },
     {
@@ -2135,7 +2359,7 @@
         "La meta de ventilación mecánica asistida en UCI es ≤ 24,0; no se debe sustituir por la de ≤ 18,5 del indicador general."
       ],
       "essentialNotes": [
-        "Es complementario de 15-01-1.0; su ficha no imprime un código propio. Tener meta no lo transforma en indicador de evaluación ni acredita pertenencia a una MR."
+        "El Diseño EPSS 2027 identifica esta ficha complementaria como 15-01-1A y la vincula con 15-01-1.0. El PDF individual no imprime el código propio. La existencia de una meta no acredita participación en una MR."
       ],
       "target": "Por 1.000 días de exposición: catéter uretral ≤ 4,0; catéter venoso central ≤ 5,0; ventilación mecánica asistida ≤ 24,0.",
       "levels": [
@@ -2158,7 +2382,14 @@
       "sourceLabel": "Ficha complementaria publicada",
       "sourceId": "doc-26084fa7cd98a09e",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [
+        "15-01-1A"
+      ],
+      "designPage": 189,
+      "relatedEvaluationCodes": [
+        "15-01-1.0"
+      ]
     },
     {
       "sourceMember": "15_01_1_0_TASA_INCIDENCIA_INFECCIÓN_ASOCIADA_DISPOSITIVO_2024-2028.pdf",
@@ -2206,7 +2437,10 @@
       "sourceLabel": "Ficha publicada · versión 1.0",
       "sourceId": "doc-152cd7dda603fe56",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [
+        "15-01-1.0"
+      ]
     },
     {
       "sourceMember": "15_02_1_0_TASA_INCIDENCIA_ACUMULADA _INFECCION_Clostridioides_difficile_2024-2028.pdf",
@@ -2249,7 +2483,10 @@
       "sourceLabel": "Ficha publicada · versión 1.0",
       "sourceId": "doc-aaabe09a3a92f4ce",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [
+        "15-02-1.0"
+      ]
     },
     {
       "sourceMember": "15_03_1_0_TASA_INCIDENCIA_ACUMULADA_INFECCION_HERIDA_QUIRÚRGICA_2024-2028.pdf",
@@ -2294,7 +2531,10 @@
       "sourceLabel": "Ficha publicada · versión 1.0",
       "sourceId": "doc-b61549bdf7eefac6",
       "sourceStatus": "published_download",
-      "effectiveFrom": null
+      "effectiveFrom": null,
+      "officialCodes": [
+        "15-03-1.0"
+      ]
     },
     {
       "sourceMember": "15_04_1_0_TASA_INCIDENCIA_ACUMULADA_INFECCIONES ASOCIADAS_ATENCION_EN_SALUD_2024-2028.pdf",
@@ -2318,9 +2558,9 @@
         "La meta publicada se presenta como un valor de 7 y no incluye un signo de desigualdad; no se le añade ≤ ni < por interpretación."
       ],
       "essentialNotes": [
-        "La meta se conserva tal como está publicada: 7 infecciones por cada 100 egresos. El PDF no precisa el comparador para determinar cumplimiento."
+        "El Diseño EPSS 2027 la clasifica como ficha de apoyo. La meta publicada es de 7 infecciones por cada 100 egresos. El PDF no precisa el comparador para determinar el cumplimiento."
       ],
-      "target": "7 infecciones por cada 100 egresos; la ficha no especifica un signo de desigualdad.",
+      "target": "7 infecciones por cada 100 egresos. La ficha no especifica un signo de desigualdad.",
       "levels": [
         "Segundo Nivel",
         "Tercer Nivel"
@@ -2345,7 +2585,11 @@
       "edition": 2027,
       "supportingSources": [
         "doc-9ee544f840cf6617"
-      ]
+      ],
+      "officialCodes": [
+        "15-04-1.0"
+      ],
+      "designPage": 192
     },
     {
       "id": "09-03-2-4C",
@@ -2356,12 +2600,16 @@
       "requiredActions": [
         "Medir la cobertura bienal por área de adscripción con la estimación poblacional de la DAE."
       ],
-      "timing": [],
+      "timing": [
+        "Cobertura de dos años, con reporte anual."
+      ],
       "recording": [
         "Usar los registros de mamografía y de adscripción del EDUS y el listado del mamógrafo móvil según la ficha."
       ],
       "pitfalls": [],
-      "essentialNotes": [],
+      "essentialNotes": [
+        "Este desglose se utiliza para el seguimiento de la cobertura. La ficha complementaria no fija una meta de cumplimiento."
+      ],
       "cie10": [],
       "levels": [
         "Primer Nivel",
@@ -2391,7 +2639,11 @@
       "serviceTags": [
         "Consulta externa",
         "Mamografía"
-      ]
+      ],
+      "officialCodes": [
+        "09-03-2-4C"
+      ],
+      "designPage": 138
     }
   ],
   "documents": {

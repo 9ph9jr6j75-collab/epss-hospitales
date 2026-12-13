@@ -1,12 +1,12 @@
 'use strict';
-const CACHE='epss-hospitales-dripssha-20261213-r4';
+const CACHE='epss-hospitales-dripssha-20261213-r5';
 const VIEWER_MANIFEST='assets/pdfjs/asset-manifest.json';
-const CORE=['mobile.css','theme.css','theme.css?v=20261213-r4','theme.js','local-documents.js','local-documents.js?v=20261213-r4','ficha-tools.css','ficha-tools.css?v=20261213-r4','search-enhancements.css','ficha-tools.js','ficha-tools.js?v=20261213-r4','./','index.html','styles.css','full-reader.js','document-viewer.js','document-viewer.css','app-v2.js','manifest.webmanifest','assets/icon.svg','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/social-preview.png','assets/catalogo.json?v=20261213-r4','assets/config.json','styles.css?v=20261213-r4','app-v2.js?v=20261213-r4',VIEWER_MANIFEST];
+const CORE=['mobile.css','theme.css','theme.css?v=20261213-r5','theme.js','local-documents.js','local-documents.js?v=20261213-r5','ficha-tools.css','ficha-tools.css?v=20261213-r5','search-enhancements.css','ficha-tools.js','ficha-tools.js?v=20261213-r5','./','index.html','styles.css','full-reader.js','document-viewer.js','document-viewer.css','app-v2.js','manifest.webmanifest','assets/icon.svg','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/social-preview.png','assets/catalogo.json?v=20261213-r5','assets/config.json','styles.css?v=20261213-r5','app-v2.js?v=20261213-r5',VIEWER_MANIFEST];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(file=>new Request(new URL(file,self.location.href),{cache:'reload'})))).then(()=>self.skipWaiting()));});
 // Una actualización de la interfaz no debe borrar los documentos que siguen vigentes.
 async function transfer(old,current) {
  const previous=await old.match('assets/catalogo.json',{ignoreSearch:true});
- const next=await current.match('assets/catalogo.json?v=20261213-r4');
+ const next=await current.match('assets/catalogo.json?v=20261213-r5');
  if(!previous||!next)return;
  const known=new Map((await previous.json()).documents.map(d=>[d.file,d.sha256]));
  for(const d of (await next.json()).documents) {
@@ -56,7 +56,7 @@ self.addEventListener('message',event=>{
    if(!viewerFiles.includes('assets/pdfjs/pdf.mjs')||!viewerFiles.includes('assets/pdfjs/pdf.worker.mjs'))throw Error('Visor PDF incompleto.');
    for(const file of viewerFiles)await cache.add(file);
    let count=0;
-   const catalog=await cache.match('assets/catalogo.json?v=20261213-r4');
+   const catalog=await cache.match('assets/catalogo.json?v=20261213-r5');
    const hashes=new Map(catalog?(await catalog.json()).documents.map(d=>[d.file,d.sha256]):[]);
    for(const file of files){
     const expected=hashes.get(file);

@@ -188,7 +188,7 @@
     const anchor=printMode?context?.querySelector('a[data-pdf]'):trigger;
     const request=anchor && pdfRequest(anchor.href,document.baseURI);if(!request)return;
     event.preventDefault();event.stopImmediatePropagation();
-    const title=context?.querySelector('.detail-title,h2,h3')?.textContent?.trim() || anchor.getAttribute('data-document-title') || anchor.textContent.trim().replace(/[↗→]/g,'').trim() || 'Documento EPSS';
+    const title=anchor.getAttribute('data-document-title') || context?.querySelector('.detail-title,h2,h3')?.textContent?.trim() || anchor.textContent.trim().replace(/[↗→]/g,'').trim() || 'Documento EPSS';
     open(anchor.href,{title,context,opener:trigger,indicator:anchor.dataset.pdf || '',printMode});
   },true);
   root.EPSSDocumentViewer={open,close,isOpen:()=>!!current,version:VERSION};

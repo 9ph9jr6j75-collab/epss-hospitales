@@ -6,7 +6,7 @@ const svg=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const norm=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(),compact=v=>norm(v).replace(/[^a-z0-9]/g,'');
 const asText=v=>Array.isArray(v)?v.map(asText).join(' · '):v&&typeof v==='object'?Object.values(v).map(asText).join(' · '):String(v??'');
 const short=(v,n=170)=>{const s=asText(v).replace(/\s+/g,' ').trim();return s.length>n?s.slice(0,n).replace(/\s\S*$/,'')+'…':s;};
-const match=(s,tokens)=>tokens.every(t=>norm(s).includes(t)||(/\d/.test(t)&&compact(s).includes(compact(t))));
+
 const COLOR={'01':'#7B5C70','02':'#3E7068','03':'#486B88','04':'#7B6845','05':'#7C634F','06':'#3E6780','07':'#655A80','08':'#4D6E5C','09':'#805B69','10':'#76624B','11':'#536875','12':'#476D79','13':'#6C607D','15':'#557762'};
 const TINT={'01':'#EFDFE8','02':'#DDEDE5','03':'#DDEAF4','04':'#EEE6D5','05':'#EFE0D2','06':'#D7E8F0','07':'#E5DDF1','08':'#DFE9D8','09':'#F0DDE2','10':'#EEE3D2','11':'#DFE6EB','12':'#DCEAF0','13':'#E8DFF0','15':'#E0EBDD'};
 const FAMILY_ORDER=['10','12','15','11','13','03','09'];
@@ -18,7 +18,291 @@ const fillIcons=(root=document)=>root.querySelectorAll('[data-icon]').forEach(el
 const toast=s=>{$('#toast').textContent=s;$('#toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.add('hidden'),3200);};
 const persist=()=>{try{localStorage.setItem(STORE,JSON.stringify({favorites:[...favorites],recent}));}catch{toast('Este navegador no permite guardar favoritos.');}};
 const sourceUrl=item=>`${item.sourceFile}#page=${item.sourcePage||1}`;
-const resolveItem=id=>id?all.find(x=>x.id===id||x.code===id)||archived.find(x=>x.id===id)||(/^[0-9]{2}-[0-9]{2}-/.test(id)?all.find(x=>x.family===id.slice(0,5)):null):null;
+const HOSPITAL_APP=true;
+// El código consultado puede identificar una ficha, un apartado de un PDF o una
+// versión anterior. Nunca se infiere una versión por los primeros dígitos.
+const cleanCode = text => String(text || '').trim().toUpperCase().replace(/[‐‑‒–—−_]/g,'-').replace(/\s*([.\-])\s*/g,'$1');
+const officialCodes = item => [...new Set([item.code,...(item.officialCodes || [])].filter(Boolean).map(cleanCode))];
+const asIndicator = text => /^\d{2}-\d{2}(?:-\d+)*(?:\.\d+|[A-Z])?$/.test(cleanCode(text));
+const indicatorKey = text => cleanCode(text).replace(/[-.]/g,'');
+const sameIndicator = (a,b) => {
+  const query=cleanCode(b);
+  return cleanCode(a)===query || (/^\d{5,}[A-Z]?$/.test(query) && indicatorKey(a)===query);
+};
+function codeRank(item, query) {
+  if (item.code && sameIndicator(item.code,query)) return 0;
+  const codes=officialCodes(item);
+  if(codes.some(c=>sameIndicator(c,query)))return codes.length>1?2:1;
+  return (item.previousCodes||[]).some(c=>sameIndicator(c,query))?3:Infinity;
+}
+function resolveItem(id) {
+  if(!id)return null;
+  const exact=all.find(x=>x.id===id)||archived.find(x=>x.id===id);
+  if(exact)return exact;
+  if(!asIndicator(id)&&!/^\d{5,}[A-Z]?$/i.test(id))return null;
+  const candidates=[...all,...archived].map(item=>({item,rank:codeRank(item,id)})).filter(x=>isFinite(x.rank)).sort((a,b)=>a.rank-b.rank);
+  // Un enlace ambiguo debe abrir opciones de búsqueda, nunca la primera ficha al azar.
+  return candidates.length && candidates[0].rank!==candidates[1]?.rank?candidates[0].item:null;
+}
+function codesLabel(item,query='',brief=false) {
+  const codes=officialCodes(item);
+  if(!codes.length)return 'Complementario';
+  if(brief && codes.length>1){
+    const matched=codes.find(c=>sameIndicator(c,query));
+    return (matched||codes[0])+' · +'+(codes.length-1);
+  }
+  return codes.join(' · ');
+}
+function publicationDate(item) {
+  const date=docById.get(item.sourceId)?.downloadedOn;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date||''))return '';
+  const human=new Date(date+'T12:00:00Z').toLocaleDateString('es-CR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  return 'Descarga del documento el '+esc(human)+'. ';
+}
+function requestedVersion(item,query) {
+  const previous=item.previousCodes?.find(code=>sameIndicator(code,query));
+  if(previous)return 'El código solicitado, '+previous+', corresponde a una versión anterior. Se muestra '+codesLabel(item)+'.';
+  const found=officialCodes(item).find(code=>sameIndicator(code,query));
+  return found&&officialCodes(item).length>1?'El apartado '+found+' se encuentra en esta ficha de grupo.':'';
+}
+
+// Las familias CIE-10 y sus intervalos se leen solo del campo de códigos.
+// Un término de consulta nunca se forma pegando letras y números de otros campos.
+const cieToken = value => {
+  const m=String(value||'').toUpperCase().trim().match(/^([A-Z])(\d{2})(?:\.?(\d{1,2}|X))?$/);
+  if(!m)return null;
+  return {id:m[1]+m[2]+(m[3]||''),family:m[1]+m[2],suffix:m[3]||'',letter:m[1],n:Number(m[2])*100+Number((m[3]==='X'?'':m[3]||'').padEnd(2,'0'))};
+};
+const cieParts = code => cleanCode(code).split(/\s*(?:;|,|\/|\bY\b)\s*/).map(p=>p.split(/-|\s+A\s+/).map(cieToken));
+function cieRank(code,query) {
+  if(cleanCode(code)===cleanCode(query))return 0;
+  const q=cieToken(query);
+  if(!q)return cleanCode(code).split(/\s*;\s*/).includes(cleanCode(query))?0:Infinity;
+  let best=Infinity;
+  for(const [start,end] of cieParts(code)) {
+    if(!start||start.letter!==q.letter)continue;
+    if(!end){
+      if(q.id===start.id)return 0;
+      if(q.family===start.family && (!q.suffix||!start.suffix))best=Math.min(best,2);
+      continue;
+    }
+    if(end.letter!==q.letter)continue;
+    const last=end.n+(end.suffix?0:99);
+    if(q.suffix==='X'&&q.id!==start.id&&q.id!==end.id)continue;
+    if(!q.suffix&&(start.suffix||end.suffix)){
+      if(q.n+99>=start.n&&q.n<=last)best=Math.min(best,2);
+    }else if(q.n>=start.n&&q.n<=last)best=Math.min(best,1);
+  }
+  return best;
+}
+const cieReason = rank => ['Código exacto','Incluido en el rango de la ficha','Misma familia. Revise la subcategoría en la fuente.'][rank]||'';
+// A igual precisión, distinga los usos que documentan la atención de los de análisis.
+function ciePriority(entry,query){
+  const role=norm(entry.role);
+  const order=role.startsWith('registro')?0:role.startsWith('exclusion')?2:1;
+  return cieRank(entry.code,query)*10+order;
+}
+const wordsOf = text => norm(text).replace(/[^a-z0-9]+/g,' ').trim();
+const wordAliases=[
+  ['hta','hipertension','hipertensiva','hipertensivas','hipertenso','hipertensos'],
+  ['dm2','diabetes','diabetico','diabetica'],['erc','renal','nefropatia'],
+  ['dislipidemia','dislipidemias','lipidemias'],['iam','iamcest','infarto'],
+  ['emergencias','urgencias','urgencia','emergencia'],['cirugia','quirurgica','quirurgico'],
+  ['infeccion','infecciones'],['reingreso','reingresos'],['posparto','postparto'],
+  ['glicemia','glucemia'],['hemoglobina','hb'],['a1c','hba1c']
+];
+const synonyms=new Map(wordAliases.flatMap(group=>group.map(word=>[word,group])));
+function wordMatch(field,t) {
+  if(synonyms.has(t)){
+    const padded=' '+field+' ';
+    return synonyms.get(t).some(word=>padded.includes(' '+word+' '));
+  }
+  if(t.length<=3 || /\d/.test(t) || ['iaas','ercnt','edus','siff'].includes(t))return (' '+field+' ').includes(' '+t+' ');
+  return field.includes(t);
+}
+function parseQuery(value) {
+  const raw=cleanCode(value);
+  const parts=raw.replace(/^(?:C[ÓO]DIGO |INDICADOR |CIE-?10 |EPSS )+(?=[A-Z]?\d{2})/,'').split(/\s+/).filter(Boolean);
+  const id=parts.find(t=>asIndicator(t)||/^\d{5,}[A-Z]?$/.test(t));
+  const rest=parts.filter(t=>t!==id);
+  if(!id&&raw.includes('-')&&cieParts(raw).every(part=>part.length<=2&&part.every(Boolean)))return {raw,cie:raw,terms:[]};
+  const cie=rest.find(t=>cieToken(t));
+  return {raw,id,cie,terms:wordsOf(rest.filter(t=>t!==cie).join(' ')).split(' ').filter(Boolean)};
+}
+function cieMatches(entry,q) {
+  if(!q.raw)return true;
+  if(cleanCode(entry.code)===q.raw)return true;
+  if(q.id){
+    const item=resolveItem(entry.itemId);
+    if(!item||!isFinite(codeRank(item,q.id)))return false;
+  }
+  if(q.cie&&!isFinite(cieRank(entry.code,q.cie)))return false;
+  if(!q.terms.length)return !!(q.id||q.cie);
+  // Una condición mencionada en el criterio puede ser secundaria al diagnóstico.
+  // Por ejemplo, que se estudie HTA en personas con DM2 no convierte I10 en diabetes.
+  const field=wordsOf([entry.code,entry.label,entry.role].join(' '));
+  return q.terms.every(t=>wordMatch(field,t));
+}
+const indices=new WeakMap();
+function itemIndex(item) {
+  if(indices.has(item))return indices.get(item);
+  const heading=wordsOf(item.title);
+  const fields=wordsOf([heading,item.category,...(item.serviceTags||[]),...Object.values(item.officialCodeLabels||{}),...((item.cie10||[]).map(e=>e.label+' '+e.role))].join(' '));
+  const body=wordsOf([fields,item.population,asText(item.requiredActions),asText(item.recording),item.fullText].join(' '));
+  const entry={heading,fields,body};indices.set(item,entry);return entry;
+}
+function rankItem(item,q){
+  if(!q.raw||q.raw===cleanCode(item.title))return 0;
+  let rank=0;
+  if(q.id){
+    rank=codeRank(item,q.id);
+    if(!isFinite(rank)&&/^\d{2}-\d{2}$/.test(q.id)&&officialCodes(item).some(c=>c.startsWith(q.id+'-')))rank=4;
+    if(!isFinite(rank))return Infinity;
+  }
+  if(q.cie){
+    const byCode=Math.min(...(item.cie10||[]).map(e=>ciePriority(e,q.cie)));
+    if(!isFinite(byCode))return Infinity;
+    rank+=byCode;
+  }
+  if(!q.terms.length)return q.id||q.cie?rank:Infinity;
+  const {heading,fields,body}=itemIndex(item);
+  if(heading===wordsOf(q.raw))return 0;
+  if(q.terms.every(t=>wordMatch(heading,t)))return rank+1;
+  if(q.terms.every(t=>wordMatch(fields,t)))return rank+2;
+  return q.terms.every(t=>wordMatch(body,t))?rank+3:Infinity;
+}
+function badgeForResult(item,q) {
+  if(!q?.raw)return '';
+  const version=q.id?requestedVersion(item,q.id):'';
+  if(version)return '<p class="match-detail">'+esc(version)+'</p>';
+  if(q.cie){
+    const matched=(item.cie10||[]).filter(e=>isFinite(cieRank(e.code,q.cie)));
+    const labels=[...new Set(matched.map(e=>e.code+' · '+(e.role||'Según la ficha')))];
+    return '<p class="match-detail">'+esc(labels.join(' / '))+'</p>';
+  }
+  return rankItem(item,q)===3?'<p class="match-detail">Mención en el texto de la ficha</p>':'';
+}
+
+const searchSections = HOSPITAL_APP ? [['evaluacion','Evaluación'],['complementarios','Complementarios']] : [['mr','MR'],['evaluacion','Evaluación'],['complementarios','Complementarios']];
+const serviceName=tag=>({'Emergencias':'Urgencias y Emergencias','Urgencias/Emergencias':'Urgencias y Emergencias','Atención quirúrgica':'Cirugía y atención quirúrgica','Cirugía':'Cirugía y atención quirúrgica'})[tag]||tag;
+function byRole(entries){
+  const select=$('#code-role-filter');
+  const roles=[...new Set(entries.map(e=>e.role).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  const selected=roles.length>1&&roles.includes(select.value)?select.value:'';
+  select.parentElement.hidden=roles.length<2;
+  select.innerHTML='<option value="">Todas las funciones</option>'+roles.map(role=>'<option>'+esc(role)+'</option>').join('');
+  select.value=selected;
+  return selected?entries.filter(e=>e.role===selected):entries;
+}
+function enableSearch(){
+  const box=$('#search').closest('.searchbox');
+  const links=document.createElement('div');links.id='search-scopes';links.hidden=true;
+  links.setAttribute('role','group');links.setAttribute('aria-live','polite');links.setAttribute('aria-label','Coincidencias por sección');
+  box.after(links);
+  const roles=document.createElement('label');
+  roles.className='code-role-filter';roles.hidden=true;
+  roles.innerHTML='Función en la ficha<select id="code-role-filter"></select>';
+  $('#code-search').closest('.searchbox').after(roles);
+  $('#code-role-filter').addEventListener('change',renderCodes);
+  if(!HOSPITAL_APP)return;
+  const select=document.createElement('select');
+  select.id='service-filter';
+  const label=document.createElement('label');label.htmlFor=select.id;label.textContent='Servicio o capacidad';
+  const tags=[...new Set(all.flatMap(i=>(i.serviceTags||[]).map(serviceName)))].sort((a,b)=>a.localeCompare(b,'es'));
+  select.innerHTML='<option value="">Todos los servicios</option>'+tags.map(tag=>'<option>'+esc(tag)+'</option>').join('');
+  $('#hospital-filter').after(label,select);
+  select.addEventListener('change',renderCatalog);
+}
+function fitsFilters(item){
+  if(activeTopic!=='all'&&activeTopic!==item.categoryId)return false;
+  if(!HOSPITAL_APP)return true;
+  const service=$('#service-filter')?.value;
+  return matchesHospital(item)&&(!service||(item.serviceTags||[]).map(serviceName).includes(service));
+}
+function belongs(item,section){
+  if(section==='mr')return !!mrMembership(item);
+  if(item.historical)return false;
+  return item.kind===(section==='complementarios'?'complementary':'evaluation');
+}
+function resetSearch(keepText=false){
+  activeTopic='all';
+  if(!keepText)$('#search').value='';
+  if(HOSPITAL_APP){
+    activeHospital='all';$('#hospital-filter').value='all';$('#service-filter').value='';
+  }
+}
+function renderMatches(q){
+  const pool=[...all,...archived].map(item=>({item,rank:rankItem(item,q)})).filter(x=>isFinite(x.rank));
+  const entries=pool.filter(x=>fitsFilters(x.item));
+  const sections=searchSections.map(([view,label])=>({view,label,list:entries.filter(x=>belongs(x.item,view))}));
+  const current=sections.find(s=>s.view===activeView),results=current.list;
+  const nav=$('#search-scopes');
+  const cieLink=$('.search-codes-link');
+  if(cieLink){
+    const count=q.raw?new Set(codeEntries.filter(e=>cieMatches(e,q)).map(e=>e.code)).size:0;
+    cieLink.innerHTML=(q.raw?'CIE-10 ('+count+')':'Abrir CIE-10')+' <span aria-hidden="true">↗</span>';
+    cieLink.setAttribute('aria-label',q.raw?'Buscar en CIE-10. '+count+' códigos o familias.':'Abrir CIE-10');
+  }
+  const filters=activeTopic!=='all'||(HOSPITAL_APP&&(activeHospital!=='all'||$('#service-filter')?.value));
+  nav.hidden=!q.raw&&!filters;
+  let extra='';
+  if(q.id){
+    const historic=entries.find(x=>x.item.historical&&codeRank(x.item,q.id)<Infinity)?.item;
+    if(historic){
+      const current=resolveItem(historic.replacedBy);
+      extra='<div class="version-match">Versión histórica. <button data-open="'+esc(historic.id)+'">Ver '+esc(codesLabel(historic))+'</button>'+
+        (current?' <button data-open="'+esc(current.id)+'">Ver versión 2027 · '+esc(codesLabel(current))+'</button>':'')+'</div>';
+    }else if(!pool.length&&/^\d{2}-\d{2}-/.test(q.id)){
+      const family=q.id.slice(0,5);
+      if(all.some(item=>officialCodes(item).some(c=>c.startsWith(family+'-')))){
+        extra='<div class="version-match">El código solicitado no figura en esta edición. <button data-search="'+esc(family)+'">Consultar la familia '+esc(family)+'</button></div>';
+      }
+    }
+  }
+  if(filters&&pool.length!==entries.length){
+    extra+='<button type="button" class="scope-reset" data-relax>Quitar filtros y conservar la búsqueda</button>';
+  }
+  nav.innerHTML=nav.hidden?'':sections.map(s=>'<button type="button" data-result-view="'+s.view+'" aria-pressed="'+(s.view===activeView)+'">'+s.label+' <b>'+s.list.length+'</b></button>').join('')+extra;
+  const order=$('#sort-filter').value;
+  const sortBy=(a,b)=>order==='name'?a.title.localeCompare(b.title,'es'):order==='updates'?
+    (b.changes?.length||0)-(a.changes?.length||0)||a.id.localeCompare(b.id):
+    (HOSPITAL_APP?familySort(a.categoryId,b.categoryId):a.categoryId.localeCompare(b.categoryId))||
+      (officialCodes(a)[0]||a.title).localeCompare(officialCodes(b)[0]||b.title,'es',{numeric:true});
+  results.sort((a,b)=>a.rank-b.rank||sortBy(a.item,b.item));
+  return {list:results.map(entry=>entry.item),others:sections.filter(s=>s.view!==activeView&&s.list.length)};
+}
+function emptyResults(others){
+  const jump=others.map(s=>'<button type="button" class="btn ghost" data-result-view="'+s.view+'">Ver '+s.list.length+' en '+s.label+'</button>').join(' ');
+  return '<div class="empty-state"><h2>Sin coincidencias en esta sección</h2><p>'+
+    (jump?'Hay resultados en otras secciones. Se conservará su consulta.':'Revise el código o pruebe con otro término. También puede quitar los filtros.')+
+    '</p>'+jump+' <button type="button" class="btn ghost" data-reset>Limpiar búsqueda y filtros</button></div>';
+}
+function jumpSection(next) {
+  const dest=next==='codigos'?'#code-search':'#search';
+  if(activeView==='codigos'&&next!=='codigos'){
+    resetSearch();$('#search').value=$('#code-search').value;
+  }else if(activeView!=='codigos'&&next==='codigos'){
+    $('#code-search').value=$('#search').value;codeTopic='all';$('#code-role-filter').value='';
+  }
+  setView(next,{noScroll:true});
+  $(dest).closest('.searchbox').scrollIntoView({block:'start',behavior:'instant'});
+  const target=next==='codigos'?$('#code-count'):$('#results-heading');
+  target.setAttribute('tabindex','-1');target.focus({preventScroll:true});
+}
+function relatedPanel(item){
+  const direct=[],same=[];
+  const associated=(evaluation,support)=>[...(support.relatedEvaluationCodes||[]),...(support.evaluationRefs||[])].some(ref=>
+    ref===evaluation.code||ref===evaluation.family);
+  for(const other of all){
+    if(other.kind===item.kind)continue;
+    const linked=item.kind==='evaluation'?associated(item,other):associated(other,item);
+    if(linked)direct.push(other);
+    else if(other.categoryId===item.categoryId)same.push(other);
+  }
+  const block=(label,items)=>items.length?'<details class="detail-section related-indicators"><summary>'+label+' ('+items.length+')</summary>'+
+    items.map(x=>'<button class="text-link" data-open="'+esc(x.id)+'">'+esc(codesLabel(x,'',true))+' · '+esc(x.title)+' '+svg('arrow')+'</button>').join('')+'</details>':'';
+  return block(item.kind==='evaluation'?'Complementarios vinculados':'Indicadores de evaluación vinculados',direct)+block('Otras fichas del mismo tema',same);
+}
 const isCatalog=()=>['evaluacion','complementarios'].includes(activeView);
 const hospitalText=item=>item.hospitalApplicabilityText||item.applicabilityNote||(item.hospitalScopes||item.levels||[]).join(' / ')||'Consulte el ámbito en la ficha completa.';
 const statusPill=item=>`<span class="status-badge hospital-applicability">${esc(short(hospitalText(item),110))}</span>${item.sourcePage>1?'<span class="status-badge source-origin-badge">Fuente: diseño general</span>':''}`;
@@ -45,9 +329,9 @@ function analyticsPage(){
 }
 function listBlock(title,values,cls=''){const list=Array.isArray(values)?values:values?[values]:[];return list.length?`<section class="quick-block ${cls}"><h4>${esc(title)}</h4><ul>${list.map(v=>`<li>${esc(asText(v))}</li>`).join('')}</ul></section>`:'';}
 function tableBlock(title,table){return table?.rows?.length?`<section class="detail-section"><h3>${esc(title)}</h3><div class="table-scroll"><table><thead><tr>${table.columns.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row=>`<tr>${row.map(c=>`<td>${esc(asText(c))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`:'';}
-function card(item){
+function card(item,q=null){
  const fav=favorites.has(item.id);
- return `<article class="ficha-card ${item.kind==='complementary'?'complementary-card':'principal-card'}" data-id="${esc(item.id)}" tabindex="0" role="button" aria-label="Abrir ${esc(item.title)}" style="--topic:${COLOR[item.categoryId]||'#536875'};--topic-tint:${TINT[item.categoryId]||'#EEF3F5'}"><div class="card-top"><span class="code">${esc(item.code||'COMPLEMENTARIO')}</span><button class="favorite-btn ${fav?'saved':''}" data-favorite="${esc(item.id)}" aria-label="${fav?'Quitar de':'Guardar en'} favoritas: ${esc(item.title)}" aria-pressed="${fav}">${svg('star')}</button></div><span class="card-type-label">${item.kind==='evaluation'?'INDICADOR DE EVALUACIÓN':'COMPLEMENTARIO · APOYO'}</span><div class="card-badges">${statusPill(item)}${item.historical?'<span class="pill">Histórica</span>':''}</div><span class="topic-label"><span class="topic-dot"></span>${esc(item.category)}</span><h3>${esc(item.title)}</h3><p>${esc(short(item.population||item.requiredActions))}</p>${item.changes?.length?`<span class="change-pill">${svg('refresh')} Modificación incorporada</span>`:''}<div class="card-footer"><div><span class="meta-label">${item.kind==='evaluation'?'META DE LA FICHA PUBLICADA':'USO EN LA CONSULTA'}</span><span class="meta-value">${esc(item.kind==='evaluation'?short(item.target||'Consultar ficha',90):'Análisis y seguimiento')}</span></div><span class="card-open">${svg('arrow')}</span></div></article>`;
+ return `<article class="ficha-card ${item.kind==='complementary'?'complementary-card':'principal-card'}" data-id="${esc(item.id)}" tabindex="0" role="button" aria-label="Abrir ${esc(item.title)}" style="--topic:${COLOR[item.categoryId]||'#536875'};--topic-tint:${TINT[item.categoryId]||'#EEF3F5'}"><div class="card-top"><span class="code">${esc(codesLabel(item,q?.id,true))}</span><button class="favorite-btn ${fav?'saved':''}" data-favorite="${esc(item.id)}" aria-label="${fav?'Quitar de':'Guardar en'} favoritas: ${esc(item.title)}" aria-pressed="${fav}">${svg('star')}</button></div><span class="card-type-label">${item.kind==='evaluation'?'INDICADOR DE EVALUACIÓN':'COMPLEMENTARIO · APOYO'}</span><div class="card-badges">${statusPill(item)}${item.historical?'<span class="pill">Histórica</span>':''}</div><span class="topic-label"><span class="topic-dot"></span>${esc(item.category)}</span><h3>${esc(item.title)}</h3>${badgeForResult(item,q)}<p>${esc(short(item.population||item.requiredActions))}</p>${item.changes?.length?`<span class="change-pill">${svg('refresh')} Modificación incorporada</span>`:''}<div class="card-footer"><div><span class="meta-label">${item.kind==='evaluation'?'META DE LA FICHA PUBLICADA':'USO EN LA CONSULTA'}</span><span class="meta-value">${esc(item.kind==='evaluation'?short(item.target||'Consultar ficha',90):'Análisis y seguimiento')}</span></div><span class="card-open">${svg('arrow')}</span></div></article>`;
 }
 function renderTopics(){const ids=Object.keys(categories).sort(familySort).filter(id=>all.some(x=>x.categoryId===id));$('#side-topics').innerHTML=ids.map(id=>`<button data-topic="${id}"><span class="topic-dot" style="--topic:${COLOR[id]}"></span>${esc(categories[id])}</button>`).join('');$('#topic-chips').innerHTML='<button class="chip active" data-topic="all">Todos los temas</button>'+ids.map(id=>`<button class="chip" data-topic="${id}" style="--topic:${COLOR[id]};--topic-tint:${TINT[id]}">${esc(categories[id])}</button>`).join('');}
 function renderCatalog(){
@@ -56,13 +340,13 @@ function renderCatalog(){
  $('#catalog-title').textContent=isComp?'Indicadores complementarios':'Indicadores de evaluación';
  $('#catalog-intro').textContent=isComp?'Consulte los indicadores de apoyo, con su ámbito, fuentes y criterios.':'Encuentre qué se evalúa, a qué hospitales aplica y cómo debe quedar registrado.';
  $('#catalog-status').innerHTML=`${svg(isComp?'file':'check')}<div><b>${isComp?'Complementarios separados de la evaluación.':'Fichas técnicas EPSS 2024-2028 · Hospitales.'}</b><p>${isComp?'Aportan información para el análisis y seguimiento. Cada ficha identifica su relación con la evaluación.':'El ámbito puede variar por nivel, servicio o capacidad del hospital. Consulte la aplicabilidad dentro de cada ficha.'}</p></div>`;
- const tokens=norm($('#search').value).trim().split(/\s+/).filter(Boolean);
- let result=all.filter(item=>(isComp?item.kind==='complementary':item.kind==='evaluation')&&matchesHospital(item)&&(activeTopic==='all'||item.categoryId===activeTopic)&&match(item.searchText,tokens));
- const order=$('#sort-filter').value;result.sort(order==='name'?(a,b)=>a.title.localeCompare(b.title,'es'):order==='updates'?(a,b)=>(b.changes?.length||0)-(a.changes?.length||0)||a.id.localeCompare(b.id):(a,b)=>familySort(a.categoryId,b.categoryId)||((a.code||a.title).localeCompare(b.code||b.title,'es')));
+ const q=parseQuery($('#search').value);
+ const {list:result,others}=renderMatches(q);
+
  $('#results-heading').textContent=isComp?'Complementarios por tema':'Fichas de evaluación';
  const level=activeHospital==='second'?'Segundo nivel':activeHospital==='third'?'Tercer nivel':'';
- $('#result-count').textContent=`${result.length} ${result.length===1?'indicador':'indicadores'}${activeTopic!=='all'?' · '+categories[activeTopic]:''}${level?' · '+level:''}`;
- $('#cards').innerHTML=result.length?result.map(card).join(''):`<div class="empty-state"><h2>No encontramos coincidencias en esta cejilla</h2><p>Pruebe con otro nivel, una familia o el código del indicador.</p><button class="btn ghost" data-reset>Limpiar filtros</button></div>`;
+ $('#result-count').textContent=`${result.length} ${result.length===1?'indicador':'indicadores'}${activeTopic!=='all'?' · '+categories[activeTopic]:''}${level?' · '+level:''}${$('#service-filter')?.value?' · '+$('#service-filter').value:''}`;
+ $('#cards').innerHTML=result.length?result.map(item=>card(item,q)).join(''):emptyResults(others);
  $$('[data-topic]').forEach(b=>b.classList.toggle('active',b.dataset.topic===activeTopic));
 }
 function renderFavorites(){const selected=[...all,...archived].filter(x=>favorites.has(x.id));$('#favorites-count').textContent=selected.length;$('#favorite-cards').innerHTML=selected.length?selected.map(card).join(''):'<div class="empty-state"><h2>Sus fichas frecuentes, aquí</h2><p>Toque la estrella para guardarla en este dispositivo.</p></div>';const last=recent.map(resolveItem).filter(Boolean);$('#recent-section').classList.toggle('hidden',!last.length);$('#recent-cards').innerHTML=last.map(card).join('');}
@@ -72,65 +356,119 @@ function codeButton(e){return isSingleCode(e.code)?`<button class="copy-code" da
 function codeClarification(e){const c=e.clarification;if(!c)return '';return `<aside class="code-clarification"><strong>${esc(c.title)}</strong><p>${esc(c.text)}</p><p class="small-text">${esc(c.historicalNote)}</p><p class="small-text">${esc(c.subcategoryNote)}</p><div class="code-clarification-sources">${(c.sources||[]).map(source=>`<a class="source-link" href="${esc(source.url)}" target="_blank" rel="noopener">${esc(source.label)} ${svg('arrow')}</a>`).join('')}</div></aside>`;}
 function codeEntry(e,related=true){const item=resolveItem(e.itemId);return `<article class="code-entry"><div class="code-entry-head">${codeButton(e)}<span class="code-role">${esc(e.role||'Uso según ficha')}</span></div><h3>${esc(e.label||e.code)}</h3><p>${esc(e.criteria||'Consulte los criterios del indicador.')}</p>${codeClarification(e)}${!isSingleCode(e.code)?'<p class="small-text">Familia o conjunto de códigos. Seleccione el diagnóstico específico que corresponda; este texto no es un código único para registrar.</p>':''}<div class="code-entry-foot">${related?`<button class="text-link" data-open="${esc(item.id)}">${esc(item.code||'Complementario')} · ${esc(item.title)} ${svg('arrow')}</button>`:''}<a class="source-link" href="${sourceUrl(item)}" target="_blank" rel="noopener">${svg('file')}Ficha original</a></div></article>`;}
 const CODE_THEMES={
- '07':{label:'Hipertensión (HTA)',aliases:'hta ht hipertension hipertenso tension presion arterial'},
- '06':{label:'Diabetes (DM2)',aliases:'dm dm2 diabetes diabetico glicemia glucemia'},
- '03':{label:'Anemia y niñez',aliases:'anemia ninos ninas infancia ninez dislipidemia'},
- '01':{label:'Embarazo y posparto',aliases:'embarazo prenatal posparto postparto gestacion materno infantil'},
- '05':{label:'Obesidad y síndrome metabólico',aliases:'obesidad nutricion sm sindrome metabolico'},
- '08':{label:'Enfermedad renal (ERC)',aliases:'erc ercnt renal rinon nefropatia'},
- '09':{label:'Tamizaje de cáncer',aliases:'cancer pap vph mamografia cervix'},
- '02':{label:'Salud bucodental',aliases:'dental bucodental odontologia oral'},
- '04':{label:'Persona adulta mayor',aliases:'adulto mayor geriatria'},
- '10':{label:'Síndrome coronario agudo e IAM',aliases:'iam iamcest infarto coronario puerta aguja balon rehabilitacion cardiaca'},
- '12':{label:'Gestión hospitalaria',aliases:'gestion hospitalaria emergencias urgencias camas ocupacion estancias mortalidad reingresos cirugia consulta especializada'},
- '15':{label:'IAAS',aliases:'iaas infeccion infecciones uci dispositivos cateter vigilancia'},
- '11':{label:'Eficiencia',aliases:'eficiencia gasto'},
- '13':{label:'Bioética',aliases:'bioetica comite'}
+ '07':{label:'Hipertensión (HTA)'},
+ '06':{label:'Diabetes (DM2)'},
+ '03':{label:'Anemia y niñez'},
+ '01':{label:'Embarazo y posparto'},
+ '05':{label:'Obesidad y síndrome metabólico'},
+ '08':{label:'Enfermedad renal (ERC)'},
+ '09':{label:'Tamizaje de cáncer'},
+ '02':{label:'Salud bucodental'},
+ '04':{label:'Persona adulta mayor'},
+ '10':{label:'Síndrome coronario agudo e IAM'},
+ '12':{label:'Gestión hospitalaria'},
+ '15':{label:'IAAS'},
+ '11':{label:'Eficiencia'},
+ '13':{label:'Bioética'}
 };
 const CODE_THEME_ORDER=[...FAMILY_ORDER,'01','02','04','05','06','07','08'];
-function codeSearchText(e){return [e.code,e.label,e.role,e.criteria,asText(e.clarification),e.itemTitle,e.itemCode,categories[e.categoryId],CODE_THEMES[e.categoryId]?.aliases].join(' ');}
-function groupedCodeCard(entries){
+
+function groupedCodeCard(entries,q){
  const first=entries[0],unique=[...new Map(entries.map(e=>[e.itemId,e])).values()];
- return `<article class="code-entry code-grouped-entry"><div class="code-entry-head">${codeButton(first)}<span class="code-role">${esc(first.role||'Uso según ficha')}</span></div><h3>${esc(first.label||first.code)}</h3><p>${esc(first.criteria||'Consulte los criterios de cada indicador.')}</p>${codeClarification(first)}${!isSingleCode(first.code)?'<p class="small-text">Este rango permite consultar o seleccionar población. Elija el diagnóstico específico que corresponda; no se copia como un código único.</p>':''}<details class="code-association-list" ${unique.length===1?'open':''}><summary>${unique.length===1?'Indicador y fuente':`${unique.length} indicadores relacionados y sus fuentes`}</summary><ul>${unique.map(e=>{const item=resolveItem(e.itemId);return `<li><button class="text-link code-indicator-link" data-open="${esc(item.id)}">${esc(item.code||'Complementario')} · ${esc(item.title)} ${svg('arrow')}</button><a class="source-link" href="${sourceUrl(item)}" target="_blank" rel="noopener">${svg('file')}Ficha original</a></li>`;}).join('')}</ul></details></article>`;
+ return `<article class="code-entry code-grouped-entry"><div class="code-entry-head">${codeButton(first)}<span class="code-role">${esc(first.role||'Uso según ficha')}</span></div><h3>${esc(first.label||first.code)}</h3>${q?.cie?'<div class="match-detail">'+esc(cieReason(cieRank(first.code,q.cie)))+'</div>':''}<p>${esc(first.criteria||'Consulte los criterios de cada indicador.')}</p>${codeClarification(first)}${!isSingleCode(first.code)?'<p class="small-text">Conjunto de códigos de la fuente. Verifique la función indicada y la subcategoría aplicable.</p>':''}<details class="code-association-list" ${unique.length===1?'open':''}><summary>${unique.length===1?'Indicador y fuente':`${unique.length} indicadores relacionados y sus fuentes`}</summary><ul>${unique.map(e=>{const item=resolveItem(e.itemId);return `<li><button class="text-link code-indicator-link" data-open="${esc(item.id)}">${esc(codesLabel(item,q?.id,true))} · ${esc(item.title)} ${svg('arrow')}</button><a class="source-link" href="${sourceUrl(item)}" target="_blank" rel="noopener">${svg('file')}Ficha original</a></li>`;}).join('')}</ul></details></article>`;
 }
 function renderCodes(){
- const query=norm($('#code-search').value).trim(),tokens=query.split(/\s+/).filter(Boolean),hasQuery=!!tokens.length;
+ const q=parseQuery($('#code-search').value),hasQuery=!!q.raw;
+ $('#code-topic-label').hidden=hasQuery;
+ $('#code-topics').hidden=hasQuery;
+ if(codeTopic===null&&!hasQuery)$('.code-role-filter').hidden=true;
  const available=CODE_THEME_ORDER.filter(id=>codeEntries.some(e=>e.categoryId===id));
  if(!codeEntries.length){$('#code-topics').innerHTML='';$('#code-count').textContent='Sin códigos CIE-10 explícitos en las fichas incorporadas.';$('#code-groups').innerHTML='<div class="empty-state"><h2>Consulte el registro que establece cada ficha</h2><p>Los indicadores pueden basarse en procedimientos, tiempos, egresos o registros administrativos. No se agregan códigos por inferencia.</p><button class="btn ghost" data-view="evaluacion">Ver fichas de evaluación</button></div>';return;}
  $('#code-topics').innerHTML=available.map(id=>{const count=new Set(codeEntries.filter(e=>e.categoryId===id).map(e=>e.code)).size;return `<button class="code-topic-button ${codeTopic===id?'active':''}" data-code-topic="${id}" style="--topic:${COLOR[id]};--topic-tint:${TINT[id]}" aria-pressed="${codeTopic===id}"><strong>${esc(CODE_THEMES[id]?.label||categories[id])}</strong><small>${count} ${count===1?'código o familia':'códigos o familias'}</small></button>`;}).join('');
  $('#code-topic-label').textContent=codeTopic&&codeTopic!=='all'?'Tema seleccionado: '+(CODE_THEMES[codeTopic]?.label||categories[codeTopic]):'Elija un tema';
  if(codeTopic===null&&!hasQuery){$('#code-count').textContent=`${new Set(codeEntries.map(e=>e.code)).size} códigos o familias disponibles por tema`;$('#code-groups').innerHTML='<div class="code-start-hint"><p>Elija una familia para ver sus códigos de inmediato, o escriba en el buscador.</p></div>';return;}
- const entries=codeEntries.filter(e=>(!codeTopic||codeTopic==='all'||e.categoryId===codeTopic)&&match(codeSearchText(e),tokens));
+ const entries=byRole(codeEntries.filter(e=>(!codeTopic||codeTopic==='all'||e.categoryId===codeTopic)&&cieMatches(e,q)));
  const groups=new Map();entries.forEach(e=>{const key=JSON.stringify([e.categoryId,e.code,e.role,e.criteria,e.label]);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(e);});
  const count=new Set(entries.map(e=>e.code)).size;
  $('#code-count').textContent=`${count} ${count===1?'código o familia':'códigos o familias'} · ${entries.length} referencias a indicadores`;
- $('#code-groups').innerHTML=CODE_THEME_ORDER.map(id=>{const sections=[...groups.values()].filter(g=>g[0].categoryId===id);return sections.length?`<section class="code-group" style="--topic:${COLOR[id]};--topic-tint:${TINT[id]}"><div class="code-result-header"><h2>${esc(CODE_THEMES[id]?.label||categories[id])}</h2>${codeTopic===id?'<button class="text-link" data-code-clear>Elegir otro tema</button>':''}</div><div class="code-entry-grid">${sections.map(groupedCodeCard).join('')}</div></section>`:'';}).join('')||'<div class="empty-state"><h2>No hay un código explícito con esa búsqueda</h2><p>La ficha puede usar grupos diagnósticos o medir otros datos sin enumerar un código específico. Consulte el indicador y revise qué debe quedar registrado.</p><button class="btn ghost" data-view="evaluacion">Consultar indicadores</button><button class="text-link" data-code-clear>Elegir otro tema</button></div>';
+ $('#code-groups').innerHTML=[...CODE_THEME_ORDER].sort((a,b)=>{
+   if(!q.cie)return 0;
+   const best=category=>Math.min(...entries.filter(e=>e.categoryId===category).map(e=>ciePriority(e,q.cie)));
+   return best(a)-best(b);
+ }).map(id=>{const sections=[...groups.values()].filter(g=>g[0].categoryId===id);return sections.length?`<section class="code-group" style="--topic:${COLOR[id]};--topic-tint:${TINT[id]}"><div class="code-result-header"><h2>${esc(CODE_THEMES[id]?.label||categories[id])}</h2>${codeTopic===id?'<button class="text-link" data-code-clear>Elegir otro tema</button>':''}</div><div class="code-entry-grid">${sections.sort((a,b)=>q.cie?ciePriority(a[0],q.cie)-ciePriority(b[0],q.cie):0).map(group=>groupedCodeCard(group,q)).join('')}</div></section>`:'';}).join('')||'<div class="empty-state"><h2>No hay un código explícito con esa búsqueda</h2><p>La ficha puede usar grupos diagnósticos o medir otros datos sin enumerar un código específico. Consulte el indicador y revise qué debe quedar registrado.</p><button class="btn ghost" data-result-view="evaluacion">Consultar indicadores con este término</button><button class="text-link" data-code-clear>Elegir otro tema</button></div>';
 }
-function chooseCodeTopic(id){codeTopic=id;$('#code-search').value='';if(activeView!=='codigos'||activeId)setView('codigos');else renderCodes();if(id!=='all')$('#code-count').scrollIntoView({block:'start',behavior:'instant'});}
-function clearCodeSearch(){codeTopic=null;$('#code-search').value='';renderCodes();$('#code-topics').scrollIntoView({block:'start',behavior:'instant'});}
-function onCodeSearch(){const value=norm($('#code-search').value).trim();const direct={'iam':'10','iamcest':'10','infarto':'10','iaas':'15','infecciones':'15','hta':'07','hipertension':'07','tension':'07','presion arterial':'07','dm2':'06','diabetes':'06','erc':'08'};codeTopic=direct[value]||'all';renderCodes();}
+function chooseCodeTopic(id){$('#code-role-filter').value='';codeTopic=id;$('#code-search').value='';if(activeView!=='codigos'||activeId)setView('codigos');else renderCodes();if(id!=='all')$('#code-count').scrollIntoView({block:'start',behavior:'instant'});}
+function clearCodeSearch(){$('#code-role-filter').value='';codeTopic=null;$('#code-search').value='';renderCodes();$('#code-topics').scrollIntoView({block:'start',behavior:'instant'});}
+function onCodeSearch(){codeTopic='all';$('#code-role-filter').value='';renderCodes();}
 function fichaCodes(item){const entries=item.historical?(item.cie10||[]).map(e=>({...e,itemId:item.id})):codeEntries.filter(e=>e.itemId===item.id);return `<section class="detail-section ficha-codes"><h3>Códigos CIE-10 y función en la ficha</h3>${item.cie10Note?`<aside class="code-clarification"><strong>Cómo usar los códigos de esta ficha</strong><p>${esc(item.cie10Note)}</p><p class="small-text">${esc(item.cie10NoteSource||'')}</p><a class="source-link" href="${esc(item.sourceFile)}#page=2" target="_blank" rel="noopener">Comprobar en la ficha oficial · páginas 1 y 2 ${svg('file')}</a></aside>`:''}${entries.length?entries.map(e=>codeEntry(e,false)).join(''):'<p>El documento fuente no enumera un código CIE-10 específico para este indicador. Esto no significa que el diagnóstico no se utilice: algunas fichas trabajan con grupos de diagnósticos u otros datos. Revise el apartado «Qué debe quedar registrado para evaluar este indicador».</p>'}<p class="small-text">El diagnóstico registrado debe corresponder a la valoración clínica. El código identifica su función en la ficha; los demás datos necesarios se indican en el apartado de registro.</p><button class="text-link" data-code-topic="${esc(item.categoryId)}">Ver CIE-10 de esta familia ${svg('arrow')}</button></section>`;}
 function sourceLinks(item){const sourceLabel=item.sourcePage>1?`Diseño general EPSS · páginas ${item.sourcePage}${item.sourceEndPage?' a '+item.sourceEndPage:''}`:`Comprobar en la ficha original · ${item.sourcePages} ${item.sourcePages===1?'página':'páginas'}`;return `<a class="source-link" href="${sourceUrl(item)}" target="_blank" rel="noopener">${svg('file')}${esc(sourceLabel)}</a>`+(item.supportingSources||[]).map(id=>{const d=docById.get(id);return d?`<a class="source-link" href="${d.file}" target="_blank" rel="noopener">${svg('file')}${esc(d.title)}</a>`:'';}).join('');}
 function recordingRequirements(item){const values=Array.isArray(item.recording)?item.recording:item.recording?[item.recording]:[],edusTiming=item.categoryId==='10'||item.id==='12-01-1.0';return values.length?`<section class="detail-section recording-requirements" aria-labelledby="recording-requirements-title"><div class="eyebrow">DATOS PARA LA EVALUACIÓN</div><h3 id="recording-requirements-title">Qué debe quedar registrado para evaluar este indicador</h3><p class="recording-explanation">Los datos pueden ser diagnósticos CIE-10, fechas, horas, resultados, procedimientos o datos administrativos.</p>${edusTiming?'<aside class="edus-timing-note"><strong>Hora del registro y hora de la acción</strong><p>La hora en que se registra una acción puede ser distinta de la hora en que ocurrió. Si se documenta después de aplicar un medicamento, la marca automática de registro no demuestra por sí sola la hora de aplicación ni la llegada física del paciente. Documente oportunamente la acción y compruebe qué dato utiliza el reporte oficial para calcular el indicador.</p></aside>':''}<ul>${values.map(value=>`<li>${esc(asText(value))}</li>`).join('')}</ul></section>`:'';}
 function quickSummary(item){return `<section class="quick-summary detail-section"><div class="eyebrow">RESUMEN DE LA FICHA PUBLICADA</div><h3>${item.kind==='evaluation'?'Lo indispensable para cumplir':'Qué aporta y cómo se mide'}</h3><p class="quick-population"><b>A quién aplica</b>${esc(item.population)}</p>${listBlock('Qué debe hacerse',item.requiredActions,'quick-actions')}${listBlock('En qué plazo',item.timing)}${item.successCriterion?`<div class="success-criterion">${svg('check')}<div><b>Criterio de cumplimiento</b><p>${esc(item.successCriterion)}</p></div></div>`:''}${listBlock('No omitir',item.pitfalls,'quick-pitfalls')}${item.calculation||item.formula?`<div class="quick-calculation"><h4>Cómo se cuenta</h4><p>${esc(asText(item.calculation||item.formula))}</p></div>`:''}${tableBlock('Intervenciones acumulativas según edad al corte',item.packageTable)}${tableBlock('Valores de referencia de la ficha',item.riskTable)}${listBlock('Precisiones de la fuente',item.essentialNotes,'quick-precisions')}<div class="quick-meta"><span>${item.kind==='evaluation'?'Meta de la ficha publicada':'Referencia o meta declarada'}</span><strong>${esc(asText(item.target||'No se establece una meta numérica.'))}</strong><small>La meta institucional es distinta del criterio de cumplimiento de cada caso.</small></div>${sourceLinks(item)}</section>`;}
 function applicabilityPanel(item){return `<section class="detail-section hospital-applicability-panel"><h3>Aplicabilidad hospitalaria</h3><p>${esc(hospitalText(item))}</p>${item.serviceTags?.length?`<div class="hospital-service-tags">${item.serviceTags.map(tag=>`<span class="pill">${esc(tag)}</span>`).join('')}</div>`:''}<p class="small-text">Compruebe las condiciones, exclusiones y capacidad resolutiva que especifica la ficha.</p></section>`;}
-function relatedPanel(item){let r=[];if(item.kind==='evaluation')r=all.filter(x=>x.kind==='complementary'&&((x.evaluationRefs||[]).some(ref=>ref.slice(0,5)===item.family)||(x.relatedEvaluationCodes||[]).some(ref=>ref.slice(0,5)===item.family)));if(!r.length&&item.kind==='evaluation')r=all.filter(x=>x.kind==='complementary'&&x.categoryId===item.categoryId);if(item.kind==='complementary')r=all.filter(x=>x.kind==='evaluation'&&x.categoryId===item.categoryId);return r.length?`<details class="detail-section related-indicators"><summary>${item.kind==='evaluation'?'Complementarios relacionados':'Indicadores de evaluación del tema'} (${r.length})</summary>${r.map(x=>`<button class="text-link" data-open="${esc(x.id)}">${esc(x.code||'Complementario')} · ${esc(x.title)} ${svg('arrow')}</button>`).join('')}</details>`:'';}
-function feedbackHref(item=null){const url=new URL('./',location.href);if(item)url.hash='ficha='+encodeURIComponent(item.id);const title=item?(item.code?item.code+' · ':'')+item.title:'Consulta general';const subject='EPSS a la mano · Hospitales: observación o mejora'+(item?.code?' · '+item.code:'');const body='Ficha o indicador: '+title+'\nEnlace consultado: '+url.href+(item?.sourceLabel?'\nReferencia: '+item.sourceLabel:'')+'\n\nObservación, error detectado o propuesta de mejora:\n\n';return 'mailto:msolanoc@ccss.sa.cr?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);}
+
+function feedbackHref(item=null,selectedCode=""){const url=new URL('./',location.href);if(item)url.hash='ficha='+encodeURIComponent(linkId(item,selectedCode));const title=item?(selectedCode||item.code?(selectedCode||item.code)+' · ':'')+item.title:'Consulta general';const subject='EPSS a la mano · Hospitales: observación o mejora'+(item?.code?' · '+item.code:'');const body='Ficha o indicador: '+title+'\nEnlace consultado: '+url.href+(item?.sourceLabel?'\nReferencia: '+item.sourceLabel:'')+'\n\nObservación, error detectado o propuesta de mejora:\n\n';return 'mailto:msolanoc@ccss.sa.cr?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);}
 function editionNotice(item){
  if(!item.historical)return item.edition===2027?'<p class="small-text"><b>Diseño EPSS 2027</b></p>':'';
  const next=item.replacedBy?resolveItem(item.replacedBy):null;
  return `<div class="notice small">${svg('info')}<div><b>Ficha histórica</b><p>Conservada para consultar períodos anteriores.</p>${next?`<button class="text-link" data-open="${esc(next.id)}">Ver ficha para 2027: ${esc(next.code||next.title)} ${svg('arrow')}</button>`:''}</div></div>`;
 }
 function openFicha(id,opt={}){
- const item=resolveItem(id);if(!item){toast('No se encontró esa ficha.');return;}const panel=$('#detail-modal .detail-panel');panel.style.setProperty('--topic',COLOR[item.categoryId]||'#536875');panel.style.setProperty('--topic-tint',TINT[item.categoryId]||'#DFE6EB');panel.dataset.family=item.categoryId;lastFocus=document.activeElement;activeId=item.id;detailMode='resumen';recent=[item.id,...recent.filter(v=>v!==item.id)].slice(0,8);persist();renderFavorites();$('#detail-category').textContent=`${item.category} · Hospitales`;$('#detail-category').classList.add('detail-family');$('#detail-category').style.setProperty('--topic',COLOR[item.categoryId]);$('#detail-category').style.setProperty('--topic-tint',TINT[item.categoryId]);
+ const item=resolveItem(id);if(!item){toast('No se encontró esa ficha.');return;}const replacing=!!activeId;
+ const queryInput=isCatalog()?$('#search'):activeView==='codigos'?$('#code-search'):null;
+ const requested=opt.requested||(!replacing&&queryInput?parseQuery(queryInput.value).id:'')||id;
+ const selectedCode=officialCodes(item).find(c=>sameIndicator(c,requested))||'';
+ const versionMessage=requestedVersion(item,requested);
+ const panel=$('#detail-modal .detail-panel');panel.style.setProperty('--topic',COLOR[item.categoryId]||'#536875');panel.style.setProperty('--topic-tint',TINT[item.categoryId]||'#DFE6EB');panel.dataset.family=item.categoryId;if(!replacing)lastFocus=document.activeElement;activeId=item.id;detailMode='resumen';recent=[item.id,...recent.filter(v=>v!==item.id)].slice(0,8);persist();renderFavorites();$('#detail-category').textContent=`${item.category} · Hospitales`;$('#detail-category').classList.add('detail-family');$('#detail-category').style.setProperty('--topic',COLOR[item.categoryId]);$('#detail-category').style.setProperty('--topic-tint',TINT[item.categoryId]);
  const changes=(item.changes||[]).map(asText);
- $('#detail-body').innerHTML=`<div class="detail-badges"><span class="pill">${item.kind==='evaluation'?'Indicador de evaluación':'Complementario de apoyo'}</span>${statusPill(item)}</div><div class="detail-code">${esc(item.code||'COMPLEMENTARIO')}</div><div class="ficha-initiative"><b>Iniciativa de la DRIPSSHA</b><span>Dirección de Red Integrada de Prestación de Servicios de Salud Huetar Atlántica</span></div><h2 class="detail-title" id="detail-title">${esc(item.title)}</h2>${editionNotice(item)}<p class="source-meta">${esc(item.sourceLabel)} · ${esc((item.levels||[]).join(' / '))}<br>Consulte la versión documental y su aplicación en el período evaluado.</p>${applicabilityPanel(item)}${listBlock('Precisiones del documento fuente',item.fullSourceNotes,'source-scope-notes')}<div class="detail-actions"><button class="btn ghost" data-favorite="${esc(item.id)}" aria-pressed="${favorites.has(item.id)}">${svg('star')}${favorites.has(item.id)?'Guardada':'Guardar ficha'}</button><button class="icon-btn" data-copy="${esc(item.id)}" aria-label="Copiar enlace">${svg('copy')}</button><button class="icon-btn" data-print aria-label="Imprimir o compartir PDF original">${svg('print')}</button><a class="btn primary" href="${sourceUrl(item)}" target="_blank" rel="noopener" data-pdf="${esc(item.id)}">${item.sourcePage>1?'PDF fuente':'PDF original'} ${svg('arrow')}</a></div><p class="feedback-inline"><a data-feedback href="${esc(feedbackHref(item))}">Reportar un error o proponer una mejora de esta ficha</a><span>msolanoc@ccss.sa.cr</span></p>${recordingRequirements(item)}<div class="detail-mode-switch reading-switch" role="group" aria-label="Versión de consulta"><button data-detail-mode="resumen" class="active" aria-pressed="true"><b>Resumen</b><span>Requisitos de consulta</span></button><button data-detail-mode="full" aria-pressed="false"><b>Completa (Full)</b><span>Lectura completa</span></button></div>${changes.length?`<div class="integrated-changes"><b>${svg('refresh')} Modificaciones incorporadas</b><ul>${changes.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}<div id="detail-summary">${quickSummary(item)}</div><div id="detail-full" class="full-criteria hidden"><section class="detail-section"><h3>Ficha completa · ${esc(item.code||'complementaria')}</h3><p>Contenido íntegro de la ficha, organizado para leer en pantalla. El documento fuente conserva la presentación original.</p>${sourceLinks(item)}${renderFullDocument(item.fullText,{metadata:item.fullMetadata,sourceFile:item.sourceFile,pages:item.fullReadingPages})}</section>${item.legacyReference?`<details class="original-text"><summary>${esc(item.legacyReference.title)} · ${esc(item.legacyReference.code)}</summary><p>${esc(item.legacyReference.note)}</p><a class="source-link" href="${item.legacyReference.file}#page=${item.legacyReference.page}" target="_blank" rel="noopener">Abrir referencia anterior</a><pre>${esc(item.legacyReference.fullText)}</pre></details>`:''}</div>${fichaCodes(item)}${relatedPanel(item)}<p class="detail-footnote">Fichas técnicas EPSS 2024-2028. Para indicaciones asistenciales, consulte el protocolo clínico aplicable. <button class="text-link" data-view="fuentes">Fuentes y créditos</button></p>`;
- $('#detail-modal').classList.remove('hidden');document.body.classList.add('modal-open');$('#detail-modal .detail-panel').scrollTop=0;$('#close-detail').focus();if(!opt.noHash)history.replaceState(null,'',`#ficha=${encodeURIComponent(item.id)}`);analyticsPage();track('open_indicator',{indicator:item.code||item.id,kind:item.kind});
+ $('#detail-body').innerHTML=`<div class="detail-badges"><span class="pill">${item.kind==='evaluation'?'Indicador de evaluación':'Complementario de apoyo'}</span>${statusPill(item)}</div><div class="detail-code">${esc(codesLabel(item,selectedCode,true))}</div><div class="ficha-initiative"><b>Iniciativa de la DRIPSSHA</b><span>Dirección de Red Integrada de Prestación de Servicios de Salud Huetar Atlántica</span></div><h2 class="detail-title" id="detail-title">${esc(item.title)}</h2>${editionNotice(item)}${versionMessage?'<div class="requested-version">'+esc(versionMessage)+'</div>':''}<p class="source-meta">${esc(item.sourceLabel)} · ${esc((item.levels||[]).join(' / '))}<br>${publicationDate(item)}Compruebe el período de aplicación en la fuente.</p>${applicabilityPanel(item)}${listBlock('Precisiones del documento fuente',item.fullSourceNotes,'source-scope-notes')}<div class="detail-actions"><button class="btn ghost" data-favorite="${esc(item.id)}" aria-pressed="${favorites.has(item.id)}">${svg('star')}${favorites.has(item.id)?'Guardada':'Guardar ficha'}</button><button class="icon-btn" data-copy="${esc(linkId(item,selectedCode))}" aria-label="Copiar enlace">${svg('copy')}</button><button class="icon-btn" data-print aria-label="Imprimir o compartir PDF original">${svg('print')}</button><a class="btn primary" href="${sourceUrl(item)}" target="_blank" rel="noopener" data-pdf="${esc(item.id)}">${item.sourcePage>1?'PDF fuente':'PDF original'} ${svg('arrow')}</a></div><p class="feedback-inline"><a data-feedback href="${esc(feedbackHref(item,selectedCode))}">Reportar un error o proponer una mejora de esta ficha</a><span>msolanoc@ccss.sa.cr</span></p>${recordingRequirements(item)}<div class="detail-mode-switch reading-switch" role="group" aria-label="Versión de consulta"><button data-detail-mode="resumen" class="active" aria-pressed="true"><b>Resumen</b><span>Requisitos de consulta</span></button><button data-detail-mode="full" aria-pressed="false"><b>Completa (Full)</b><span>Lectura completa</span></button></div>${changes.length?`<div class="integrated-changes"><b>${svg('refresh')} Modificaciones incorporadas</b><ul>${changes.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}<div id="detail-summary">${quickSummary(item)}</div><div id="detail-full" class="full-criteria hidden"><section class="detail-section"><h3>Ficha completa · ${esc(item.code||'complementaria')}</h3><p>Contenido íntegro de la ficha, organizado para leer en pantalla. El documento fuente conserva la presentación original.</p>${sourceLinks(item)}${renderFullDocument(item.fullText,{metadata:item.fullMetadata,sourceFile:item.sourceFile,pages:item.fullReadingPages})}</section>${item.legacyReference?`<details class="original-text"><summary>${esc(item.legacyReference.title)} · ${esc(item.legacyReference.code)}</summary><p>${esc(item.legacyReference.note)}</p><a class="source-link" href="${item.legacyReference.file}#page=${item.legacyReference.page}" target="_blank" rel="noopener">Abrir referencia anterior</a><pre>${esc(item.legacyReference.fullText)}</pre></details>`:''}</div>${fichaCodes(item)}${relatedPanel(item)}<p class="detail-footnote">Fichas técnicas EPSS 2024-2028. Para indicaciones asistenciales, consulte el protocolo clínico aplicable. <button class="text-link" data-view="fuentes">Fuentes y créditos</button></p>`;
+ window.FichaTools?.mount({item, all, archived, documents, selectedCode});
+ $('#detail-modal').classList.remove('hidden');document.body.classList.add('modal-open');$('#detail-modal .detail-panel').scrollTop=0;$('#close-detail').focus();if(!opt.noHash)writeDetailHistory(item,selectedCode,requested,replacing);analyticsPage();track('open_indicator',{indicator:item.code||item.id,kind:item.kind});
 }
 function setDetailMode(mode){detailMode=mode==='full'?'full':'resumen';$('#detail-summary').classList.toggle('hidden',detailMode==='full');$('#detail-full').classList.toggle('hidden',detailMode!=='full');$$('[data-detail-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.detailMode===detailMode);b.setAttribute('aria-pressed',String(b.dataset.detailMode===detailMode));});$('#detail-'+(detailMode==='full'?'full':'summary')).scrollIntoView({block:'start',behavior:'instant'});track('read_mode',{indicator:activeId,mode:detailMode});}
-function closeDetail(noHash=false){$('#detail-modal').classList.add('hidden');document.body.classList.remove('modal-open');activeId=null;if(!noHash){history.replaceState(null,'','#'+activeView);analyticsPage();}if(lastFocus?.isConnected)lastFocus.focus();}
+
 function setView(view,opt={}){if(view==='explorar')view='evaluacion';if(!['evaluacion','complementarios','codigos','favoritas','cambios','actualizacion-2027','fuentes'].includes(view))view='evaluacion';if(activeId)closeDetail(true);activeView=view;$('#edition-strip').classList.toggle('hidden',view==='actualizacion-2027');$$('.view').forEach(el=>el.classList.toggle('hidden',el.id!==('view-'+(isCatalog()?'explorar':view))));$$('[data-view]').forEach(el=>{el.classList.toggle('active',el.dataset.view===view);if(el.closest('nav'))el.setAttribute('aria-current',el.dataset.view===view?'page':'false');});if(!opt.noHash)history.replaceState(null,'','#'+view);if(isCatalog())renderCatalog();if(view==='favoritas')renderFavorites();if(view==='codigos')renderCodes();if(!opt.noScroll)window.scrollTo({top:0,behavior:'instant'});if(!opt.noAnalytics){analyticsPage();track('section_view',{section:view});}}
-function useHash(){const h=decodeURIComponent(location.hash.slice(1));if(h==='mr'){setView('evaluacion');return;}if(h.startsWith('ficha=')){setView('evaluacion',{noHash:true,noScroll:true,noAnalytics:true});openFicha(h.slice(6),{noHash:true});}else setView(h||'evaluacion',{noHash:true});}
+// El historial conserva el panel de origen. La búsqueda libre nunca se copia en
+// la URL ni se transmite como dato de navegación.
+const linkId=(item,selectedCode)=>selectedCode&&officialCodes(item).length>1?selectedCode:item.id;
+function writeDetailHistory(item,selectedCode,requested,replacing){
+  const address='#ficha='+encodeURIComponent(linkId(item,selectedCode));
+  const state={epssFicha:item.id,section:activeView,requested,selectedCode};
+  if(replacing||!history.pushState)history.replaceState(state,'',address);
+  else history.pushState(state,'',address);
+}
+function closeDetail(noHash=false){
+  if(!noHash&&history.state?.epssFicha&&history.back){
+    history.back();return;
+  }
+  $('#detail-modal').classList.add('hidden');
+  $('#detail-body .ft-tools')?.remove?.();
+  document.body.classList.remove('modal-open');
+  activeId=null;
+  if(!noHash){history.replaceState(null,'','#'+activeView);analyticsPage();}
+  if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});
+}
+function useHash(){
+  let h='';try{h=decodeURIComponent(location.hash.slice(1));}catch{toast('Enlace no válido.');}
+  if(h.startsWith('ficha=')){
+    const id=h.slice(6),item=resolveItem(id);
+    const view=item?.kind==='complementary'||/\d[AC]$/i.test(id)?'complementarios':'evaluacion';
+    if(!item){
+      // Un código no documentado se muestra como consulta, sin sustituirlo.
+      resetSearch();
+      if(asIndicator(id))$('#search').value=id;
+      setView(view);
+      toast('No se encontró una ficha única para ese enlace. Revise el código.');
+      return;
+    }
+    const back=history.state?.epssFicha===item.id?history.state:null;
+    if(!back)setView(view,{noScroll:true,noAnalytics:true});
+    else if(back.section!==activeView)setView(back.section,{noHash:true,noScroll:true,noAnalytics:true});
+    openFicha(id,{noHash:!!back,requested:back?.requested||id});
+    return;
+  }
+  if(activeId&&h===activeView){closeDetail(true);analyticsPage();return;}
+  setView(h||(HOSPITAL_APP?'evaluacion':'mr'),{noHash:!!h&&h!=='mr'||(h==='mr'&&!HOSPITAL_APP)});
+}
 function renderChanges(){$('#updates').innerHTML=all.filter(x=>x.changes?.length).map(x=>`<article class="update-card"><div class="update-meta"><span class="pill">${esc(x.code||'Complementario')}</span><span>Incorporado en ambas vistas</span></div><h2>${esc(x.title)}</h2><ul>${x.changes.map(c=>`<li>${esc(asText(c))}</li>`).join('')}</ul><button class="text-link" data-open="${esc(x.id)}">Abrir ficha actual ${svg('arrow')}</button><a class="source-link" href="${sourceUrl(x)}" target="_blank" rel="noopener">Ver documento fuente</a></article>`).join('')||'<div class="empty-state"><h2>Sin modificaciones comparadas en esta edición</h2><p>Cada ficha conserva el código y la versión del documento incorporado.</p></div>';$('#interpretation-notes').innerHTML='<article class="source-card"><h3>La fecha de descarga no es una fecha de vigencia</h3><p>Las fichas conservan sus códigos y versiones. La recopilación no afirma haber reunido todos los oficios institucionales posteriores.</p></article><article class="source-card"><h3>El ámbito forma parte del indicador</h3><p>Una ficha hospitalaria puede corresponder a un nivel, servicio o grupo de hospitales concreto. La clasificación se consulta dentro de cada ficha.</p></article>';}
 function renderSources(){
  $('#source-documents').innerHTML=documents.filter(d=>d.role!=='ficha').sort((a,b)=>Number(b.role==='diseno_2027')-Number(a.role==='diseno_2027')).map(d=>`<article class="source-card"><span class="source-badge ${d.role==='base'?'':'accent'}">${esc({'diseno_2027':'DISEÑO 2027','base':'BASE DOCUMENTAL','informe':'INFORME','resumen_regional':'ANTECEDENTE REGIONAL','lineamiento':'LINEAMIENTO','referencia':'DOCUMENTO DE APOYO'}[d.role]||'FUENTE')}</span><h2>${esc(d.title)}</h2>${d.showOriginalName===false?'':`<p class="source-original-name">${esc(d.originalName)}</p>`}${d.referenceNote?`<p class="reference-note">${esc(d.referenceNote)}</p>`:''}<p>${d.pages} páginas · PDF original.</p><a class="btn ghost" href="${d.file}" target="_blank" rel="noopener">Abrir documento ${svg('arrow')}</a></article>`).join('');
@@ -179,19 +517,25 @@ async function analytics(){try{
 document.addEventListener('epss:document-open',e=>{track('open_source',{indicator:e.detail?.indicator||activeId||'documento'});if(e.detail?.printMode)track('print_source',{indicator:e.detail?.indicator||activeId||'documento'});});
 document.addEventListener('click',async e=>{
  const el=e.target.closest('button,a,[data-id]');if(!el)return;
- if(el.hasAttribute('data-feedback')){el.href=feedbackHref(activeId?resolveItem(activeId):null);return;}
+ if(el.hasAttribute('data-feedback')){if(!el.closest('#detail-body'))el.href=feedbackHref();return;}
  if(el.dataset.installDevice){selectInstallDevice(el.dataset.installDevice);return;}
  if(el.hasAttribute('data-copy-app-link')){const link=new URL('./',location.href).href;try{await navigator.clipboard.writeText(link);toast('Enlace copiado. Ábralo en Safari o Chrome.');}catch{toast('Enlace de la app: '+link);}return;}
  if(el.dataset.favorite){toggleFavorite(el.dataset.favorite);return;}
  if(el.dataset.copyCode){try{await navigator.clipboard.writeText(el.dataset.copyCode);toast('Código '+el.dataset.copyCode+' copiado.');}catch{toast('Código: '+el.dataset.copyCode);}track('copy_cie10',{code:el.dataset.copyCode});return;}
  if(el.dataset.codeTopic){chooseCodeTopic(el.dataset.codeTopic);return;}
  if(el.hasAttribute('data-code-clear')){clearCodeSearch();return;}
- if(el.dataset.view){setView(el.dataset.view);return;}
+ if(el.dataset.resultView){jumpSection(el.dataset.resultView);return;}
+ if(el.hasAttribute('data-relax')){resetSearch(true);renderCatalog();$('#search').focus({preventScroll:true});return;}
+ if(el.dataset.view){
+   if(el.classList.contains('search-codes-link')&&$('#search').value.trim())jumpSection('codigos');
+   else setView(el.dataset.view);
+   return;
+ }
  if(el.dataset.topic){activeTopic=el.dataset.topic;if(!isCatalog())setView('evaluacion');else renderCatalog();return;}
  if(el.dataset.open){openFicha(el.dataset.open);return;}
- if(el.dataset.search){activeTopic='all';$('#search').value=el.dataset.search;setView('evaluacion');$('#search').focus();return;}
+ if(el.dataset.search){activeTopic='all';$('#search').value=el.dataset.search;if(isCatalog())renderCatalog();else setView('evaluacion');$('#search').focus();return;}
  if(el.dataset.detailMode){setDetailMode(el.dataset.detailMode);return;}
- if(el.hasAttribute('data-reset')){activeTopic='all';activeHospital='all';$('#hospital-filter').value='all';$('#search').value='';renderCatalog();return;}
+ if(el.hasAttribute('data-reset')){resetSearch();renderCatalog();$('#search').focus();return;}
  if(el.dataset.copy){const u=new URL(location.href);u.hash='ficha='+encodeURIComponent(el.dataset.copy);try{await navigator.clipboard.writeText(u.href);toast('Enlace de ficha copiado.');}catch{toast('Copie la dirección de esta ficha desde el navegador.');}return;}
  if(el.dataset.pdf){track('open_source',{indicator:el.dataset.pdf});return;}
  if(el.dataset.id&&!e.target.closest('button,a'))openFicha(el.dataset.id);
@@ -201,5 +545,5 @@ window.addEventListener('hashchange',useHash);window.addEventListener('beforeins
 if(installDisplayMode?.addEventListener)installDisplayMode.addEventListener('change',syncInstallState);else installDisplayMode?.addListener?.(syncInstallState);
 window.addEventListener('pageshow',syncInstallState);document.addEventListener('visibilitychange',syncInstallState);syncInstallState();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#install-modal').classList.contains('hidden'))closeInstall();else if(activeId)closeDetail();}if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-id]')){e.preventDefault();openFicha(e.target.dataset.id);}if(e.key==='/'&&!e.target.matches('input,textarea,select')&&!activeId){e.preventDefault();if(!isCatalog())setView('evaluacion');$('#search').focus();}if(e.key==='Tab'&&document.body.classList.contains('modal-open')){const modal=!$('#install-modal').classList.contains('hidden')?$('#install-modal'):$('#detail-modal'),n=[...modal.querySelectorAll('button,a,input,select,[tabindex="0"]')].filter(el=>el.getClientRects().length&&!el.disabled);if(!n.length)return;if(e.shiftKey&&document.activeElement===n[0]){e.preventDefault();n.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===n.at(-1)){e.preventDefault();n[0].focus();}}});
-async function init(){fillIcons();try{const response=await fetch('assets/catalogo.json?v=20261212-2027',{cache:'no-cache'});if(!response.ok)throw Error('No se pudo cargar el catálogo.');const c=await response.json();all=c.items;archived=c.archivedItems||[];categories=c.categories;documents=c.documents;docById=new Map(documents.map(d=>[d.id,d]));favorites=new Set([...favorites].map(resolveItem).filter(Boolean).map(x=>x.id));recent=recent.map(resolveItem).filter(Boolean).map(x=>x.id);codeEntries=all.flatMap(item=>(item.cie10||[]).map(e=>({...e,itemId:item.id,itemCode:item.code||'',itemTitle:item.title,categoryId:item.categoryId})));$('#count-evaluation').textContent=all.filter(x=>x.kind==='evaluation').length;$('#count-complementary').textContent=all.filter(x=>x.kind==='complementary').length;$('#total-side').textContent=all.filter(x=>x.kind==='evaluation').length;renderTopics();renderFavorites();renderCodes();renderChanges();renderSources();useHash();offline();analytics();}catch(e){$('#cards').innerHTML=`<div class="empty-state"><h2>No se pudo abrir el catálogo</h2><p>${esc(e.message)} Vuelva a cargar la página.</p></div>`;$('#catalog-status').innerHTML=`${svg('info')}<div>El contenido no está disponible en esta sesión. Vuelva a cargar la app.</div>`;}}
+async function init(){fillIcons();try{const response=await fetch('assets/catalogo.json?v=20261213-r2',{cache:'no-cache'});if(!response.ok)throw Error('No se pudo cargar el catálogo.');const c=await response.json();all=c.items;archived=c.archivedItems||[];categories=c.categories;documents=c.documents;docById=new Map(documents.map(d=>[d.id,d]));favorites=new Set([...favorites].map(resolveItem).filter(Boolean).map(x=>x.id));recent=recent.map(resolveItem).filter(Boolean).map(x=>x.id);codeEntries=all.flatMap(item=>(item.cie10||[]).map(e=>({...e,itemId:item.id,itemCode:item.code||'',itemTitle:item.title,categoryId:item.categoryId})));$('#count-evaluation').textContent=all.filter(x=>x.kind==='evaluation').length;$('#count-complementary').textContent=all.filter(x=>x.kind==='complementary').length;$('#total-side').textContent=all.filter(x=>x.kind==='evaluation').length;enableSearch();renderTopics();renderFavorites();renderCodes();renderChanges();renderSources();useHash();offline();analytics();}catch(e){$('#cards').innerHTML=`<div class="empty-state"><h2>No se pudo abrir el catálogo</h2><p>${esc(e.message)} Vuelva a cargar la página.</p></div>`;$('#catalog-status').innerHTML=`${svg('info')}<div>El contenido no está disponible en esta sesión. Vuelva a cargar la app.</div>`;}}
 init();

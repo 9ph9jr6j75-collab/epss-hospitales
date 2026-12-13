@@ -196,7 +196,7 @@
 
   function renderReadingFormula(formula) {
     const value = part => part && typeof part === 'object' ? fraction(part) : escapeHtml(part || '');
-    const fraction = ratio => '<div class="reading-fraction"><div class="reading-numerator">' + value(ratio.numerator) + '</div><div class="reading-denominator">' + value(ratio.denominator) + '</div></div>' + (ratio.multiplier ? '<span class="reading-multiplier">' + escapeHtml(ratio.multiplier) + '</span>' : '');
+    const fraction = ratio => '<div class="reading-fraction"><div class="reading-numerator" role="group" aria-label="Numerador">' + value(ratio.numerator) + '</div><div class="reading-denominator" role="group" aria-label="Denominador">' + value(ratio.denominator) + '</div></div>' + (ratio.multiplier ? '<span class="reading-multiplier">' + escapeHtml(ratio.multiplier) + '</span>' : '');
     return '<div class="reading-formula">' + fraction(formula) + '</div>';
   }
 
@@ -216,10 +216,35 @@
     return '<section class="reading-table">' + (block.caption ? '<h5 class="reading-table-caption">' + escapeHtml(block.caption) + '</h5>' : '') + '<div class="reading-table-headers">' + headers.map(header => '<span>' + escapeHtml(header) + '</span>').join('') + '</div>' + rows + '</section>';
   }
 
+  // Preserve the fraction bars from the 2027 source without adding or
+  // deleting any words. If the layout changes in a later edition, fall
+  // through to the ordinary reader rather than inferring a new formula.
+  function renderBudgetRatio(block, page, file) {
+    if (file !== 'assets/diseno-epss-2027.pdf' || ![81, 82].includes(page)
+        || block.label !== 'Fórmula de cálculo' || block.formula || block.formulas) return '';
+    const rows = String(block.text || '').split('\n').map(x => x.trim()).filter(Boolean);
+    if (rows.length !== 4) return '';
+    const [a, b, c, d] = rows;
+    let html;
+    if (page === 81 && a === 't: año de evaluación' && b === 't-1: año precedente'
+        && /^Gasto en sueldos para cargos fijos .* año t$/.test(c) && d === c + '-1') {
+      html = renderReadingFormula({numerator:c, denominator:d}) + renderReadingText(a) + renderReadingText(b);
+    } else if (page === 82 && /^Gasto en Posiciones Presupuestarias de Tiempos Extraordinarios año$/.test(a)
+        && b === 'Consultas producidas en Tiempos Extraordinarios año'
+        && c === a + ' anterior' && d === b + ' anterior') {
+      html = renderReadingFormula({numerator:{numerator:a, denominator:b}, denominator:{numerator:c, denominator:d}});
+    } else return '';
+    return '<section class="reading-field budget-ratio"><h5 class="reading-field-heading">' +
+      escapeHtml(block.label) + '</h5>' + html + '<a class="source-link" href="' + escapeHtml(file) +
+      '#page=' + page + '" target="_blank" rel="noopener" data-document-title="Diseño EPSS 2027" data-reader-label>Ver fórmula original, página ' + page + '</a></section>';
+  }
+
   function renderReadingPages(pages, options) {
     return '<div class="full-document full-reading">' + pages.map(page => '<section class="source-page"><h4 class="source-page-heading" data-reader-label>Página ' + page.number + ' del documento</h4><div class="source-page-content">' + page.blocks.map(block => {
       if (block.kind === 'table') return renderReadingTable(block);
       if (block.kind === 'formula') return renderReadingFormula(block.formula);
+      const budgetRatio = renderBudgetRatio(block, page.number, options.sourceFile);
+      if (budgetRatio) return budgetRatio;
       if (block.kind === 'field') return '<section class="reading-field"><h5 class="reading-field-heading">' + escapeHtml(block.label) + '</h5>' + (block.formulas ? block.formulas.map(renderReadingFormula).join('') : block.formula ? renderReadingFormula(block.formula) : block.equation ? '<p class="reading-equation">' + escapeHtml(block.text) + '</p>' : renderReadingText(block.text)) + (block.formulaNote ? renderReadingText(block.formulaNote) : '') + '</section>';
       if (block.kind === 'identity' || isDocumentIdentity(block.text)) return '<p class="source-document-identity">' + escapeHtml(block.text).replace(/\n/g, '<br>') + '</p>';
       return renderReadingText(block.text);

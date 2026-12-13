@@ -1,0 +1,38 @@
+#search-scopes:not([hidden]){display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 10px;align-items:center;min-width:0;order:inherit}
+#search-scopes button{display:inline-flex;justify-content:center;align-items:center;gap:6px;padding:7px 11px;font:inherit;font-size:13px;font-weight:600;border:1px solid #b0cedd;border-radius:8px;min-height:40px;color:#145473;background:#f6fbff;cursor:pointer;line-height:1.25;overflow-wrap:anywhere}
+#search-scopes button b{font-variant-numeric:tabular-nums}
+#search-scopes button:hover,#search-scopes button:focus-visible{border-color:#147897}
+#search-scopes button[aria-pressed=true]{background:#155478;color:white;border-color:#155478}
+#search-scopes .version-match{width:100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;color:var(--ink)}
+#search-scopes button.scope-reset{border-color:transparent;text-decoration:underline;background:none}
+#cards .match-detail,.code-entry .match-detail,.requested-version{font-size:13px;font-weight:600;line-height:1.4;color:#155374;background:#e9f4fa;border-radius:7px;padding:7px 10px;margin:5px 0 9px;overflow-wrap:anywhere}
+.code-entry .match-detail{width:fit-content}
+.hospital-scope-filter:has(#service-filter){display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1.25fr);align-items:center;gap:8px 12px}
+.hospital-scope-filter:has(#service-filter) select{display:block;width:100%;min-width:0;max-width:100%;min-height:42px;text-overflow:ellipsis;font-size:14px}
+.hospital-scope-filter:has(#service-filter) p{grid-column:1/-1}
+html[data-theme="dark"] #search-scopes button{background:#162f44;color:#c4eaff;border-color:#577890}
+html[data-theme="dark"] #search-scopes button[aria-pressed=true]{background:#a9e1fa;color:#112b40;border-color:#a9e1fa}
+html[data-theme="dark"] #cards .match-detail,html[data-theme="dark"] .code-entry .match-detail,html[data-theme="dark"] .requested-version{color:#c5e8fa;background:#183c56}
+html[data-theme="dark"] #search-scopes .version-match{color:#ebf6fd}
+#view-explorar .searchbox,#view-codigos .searchbox{scroll-margin-top:12px}
+#cards .empty-state .btn{margin-top:6px}
+#view-explorar .search-examples button{min-height:32px;font-size:12px}
+#view-explorar .search-examples .search-codes-link{min-height:40px;padding:6px 10px;border:1px solid #b0cedd;border-radius:8px;background:#f6fbff;text-align:center}
+html[data-theme="dark"] #view-explorar .search-examples .search-codes-link{background:#162f44;color:#c4eaff;border-color:#577890}
+#view-codigos [hidden]{display:none!important}
+.code-role-filter{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 6px;font-size:14px;font-weight:600}
+#code-role-filter{max-width:100%;min-height:42px;padding:6px 10px;font-size:16px;min-width:0;border:1px solid #b0cedd;border-radius:8px;background:#fff;color:#145473}
+html[data-theme="dark"] #code-role-filter{background:#162f44;color:#c4eaff;border-color:#577890}
+@media(max-width:980px){
+.hospital-scope-filter:has(#service-filter){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.hospital-scope-filter:has(#service-filter) label{grid-row:1}
+.hospital-scope-filter:has(#service-filter) select{grid-row:2;font-size:16px;padding-left:8px}
+}
+@media(max-width:650px){
+#search-scopes button{flex:1 1 auto;padding:7px 6px;min-height:41px;font-size:12px;gap:4px}
+#search-scopes .scope-reset{flex-basis:100%}
+.hospital-scope-filter:has(#service-filter){grid-template-columns:auto minmax(0,1fr);gap:6px}
+.hospital-scope-filter:has(#service-filter) label,.hospital-scope-filter:has(#service-filter) select{grid-row:auto}
+.hospital-scope-filter:has(#service-filter) label{max-width:90px;line-height:1.3}
+}
+@media print{#search-scopes{display:none!important}}

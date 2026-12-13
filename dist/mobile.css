@@ -1,0 +1,60 @@
+/* Mantiene la búsqueda y las secciones al alcance del usuario al iniciar. */
+@media screen {
+ :where(button,a,input,summary,select,[tabindex]):focus-visible{outline:3px solid var(--ap-control,#036aa3);outline-offset:3px}
+ .local-report,.network-hint{font-size:14px;line-height:1.45;color:var(--ap-ink);background:var(--ap-paper);border:1px solid var(--ap-border);padding:11px 14px;border-radius:12px;margin:12px 0}
+ .network-hint a{color:var(--ap-accent);font-weight:600;text-decoration:underline}
+ .local-report[hidden],.network-hint[hidden]{display:none!important}
+}
+@media screen and (max-width:760px){
+ .workspace .topbar{padding-block:10px;min-height:0;gap:8px}
+ .workspace .topbar .regional-identity{gap:3px}
+ .workspace .topbar .scope-line{margin:2px 0 0}
+ .workspace .utility-bar{padding-block:8px;gap:4px 8px}
+ .workspace .utility-bar>.utility-product{display:flex;flex-direction:row;gap:8px;align-items:baseline;flex-wrap:wrap}
+ .workspace .utility-product .product-subtitle{margin:0}
+ .workspace .utility-links{gap:5px;justify-content:space-between}
+ .workspace .utility-links .utility-link{min-height:38px}
+ .workspace .app-release-info{margin-block:2px;padding:0}
+ .workspace .front-tabs{margin-block:5px 10px;gap:6px}
+ .workspace .front-tabs button{padding:8px;min-height:68px;gap:2px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between}
+ .workspace .front-tabs button em{font-size:1.1rem;line-height:1.12;margin-top:4px}
+ .workspace #edition-strip:not(.hidden){padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 16px;border-radius:12px}
+ #edition-strip>span{font-size:14px;line-height:1.3}
+ #edition-strip>span>br,#edition-strip>span>span{display:none}
+ #edition-strip .btn{margin:0;min-height:40px;width:auto;flex-shrink:0;padding:6px 9px}
+ #view-explorar .catalog-hero{padding:0;margin:14px 0 10px;gap:6px}
+ #view-explorar .catalog-hero .eyebrow,#view-explorar #catalog-intro{display:none}
+ #view-explorar .catalog-hero h1{font-size:1.48rem;margin:0;line-height:1.18;letter-spacing:-.03em}
+ #view-explorar .searchbox{margin:8px 0 4px;scroll-margin-top:12px}
+ #view-explorar .search-examples{margin:3px 0 10px;gap:2px 6px}
+ #view-explorar .search-examples button{min-height:34px}
+ #view-explorar .search-examples .search-codes-link{display:none}
+ #view-explorar .mr-context,#view-explorar .catalog-status{padding:12px;margin:10px 0}
+ input[type=search],select{font-size:max(1rem,16px)}
+ .workspace .utility-links .utility-link,.front-tabs button{overflow-wrap:anywhere}
+}
+@media screen and (max-width:365px){
+ #view-explorar .example-label{display:none}
+ .workspace .front-tabs button{padding:6px 4px}
+ .workspace .front-tabs button b{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+@media screen and (min-width:761px){
+ .workspace .topbar{min-height:0;padding-block:12px}
+ .workspace .utility-bar{padding-block:10px;row-gap:3px}
+ .workspace .app-release-info{margin:0;padding:0}
+ .workspace .front-tabs{margin:4px auto 8px}
+ .workspace .front-tabs button{padding-block:11px;min-height:65px}
+ .workspace #edition-strip{margin-block:8px 18px;padding-block:9px}
+ .workspace #edition-strip br{display:none}
+ .workspace #edition-strip strong{margin-right:12px}
+ #view-explorar .catalog-hero{padding:0;margin:0 0 15px}
+ #view-explorar .catalog-hero .eyebrow{display:none}
+ #view-explorar .catalog-hero h1{font-size:1.95rem;margin:0}
+ #view-explorar #catalog-intro{margin:6px 0}
+ #view-explorar .searchbox{margin:8px auto}
+ #view-explorar .search-examples{margin-block:4px 8px}
+ #view-explorar :is(.mr-context,.catalog-status,.mr-explanation,.filter-row,.hospital-scope-filter){padding-block:9px;margin-block:10px}
+}

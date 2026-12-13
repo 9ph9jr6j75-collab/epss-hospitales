@@ -1,0 +1,238 @@
+/* Preferencias de lectura. Cada modo conserva intactas las páginas originales y el impreso. */
+@media screen {
+  :root {
+    --ap-surface:#fff;
+    --ap-paper:#f6f9fc;
+    --ap-border:#bccfdd;
+    --ap-active:#e5f3ff;
+    --ap-accent:#075e91;
+    --ap-ink:#153c59;
+    --ap-muted:#526a7a;
+    --ap-control:#086999;
+    --ap-on:#fff;
+    --ap-sample:16px;
+  }
+  html[data-theme=dark] {
+    color-scheme:dark;
+    --ap-surface:#182d3e;
+    --ap-paper:#102334;
+    --ap-border:#496477;
+    --ap-active:#1d405a;
+    --ap-accent:#95d7ff;
+    --ap-ink:#f0f6fc;
+    --ap-muted:#becfdc;
+    --ap-control:#8fd3fa;
+    --ap-on:#08263c;
+    --ap-line:#345065;
+    --ap-subtle:#20384b;
+    --ap-warning:#ffda95;
+    --ap-warning-bg:#3d3021;
+    --ap-success:#a8ebcd;
+    --ap-success-bg:#193d36;
+    --ap-alert:#ffb7ad;
+    --ap-alert-bg:#492a30;
+    --navy:#ecf7ff;--navy-dark:#f2f7fb;--navy-soft:#d1e7f8;
+    --ink:#e2edf6;--line:var(--ap-line);--soft-line:#2c4659;--muted:var(--ap-muted);
+    --teal:var(--ap-accent);--teal-light:#1a384e;--teal-pale:#1a384e;--blue-pale:#1a384e;
+    --amber:var(--ap-warning);--amber-pale:var(--ap-warning-bg);
+    --red:var(--ap-alert);--red-pale:var(--ap-alert-bg);
+    --bg:#0e2030;--canvas:#0e2030;--paper:var(--ap-surface);
+    --shadow:0 5px 16px #030a101f;
+    background:var(--canvas);color:var(--ink);accent-color:var(--ap-accent);
+  }
+  .appearance-toggle {
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:44px;
+    min-height:44px;padding:8px 12px;cursor:pointer;border-radius:9px;
+    background:var(--ap-surface);border:1px solid var(--ap-border);color:var(--ap-accent);
+    font:650 13px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  }
+  .appearance-toggle svg{width:21px;height:21px;flex:none}
+  .appearance-toggle:hover{background:var(--ap-active)}
+  .app-header .appearance-toggle{order:3;color:#fff;background:#ffffff0d;border-color:#ffffff78}
+  .app-header .appearance-toggle:hover{background:#ffffff20}
+  @media(max-width:1210px) {
+    .appearance-toggle {padding:8px}
+    .appearance-toggle>span{display:none}
+  }
+  @media(max-width:1030px){
+    .app-header .header-inner>.brand{flex:1 1 0;min-width:0}
+    .app-header .header-inner>.appearance-toggle{order:0;flex:none}
+    .app-header .header-inner{column-gap:10px}
+    .app-header .utility-nav{flex-basis:100%}
+  }
+  @media(max-width:370px){
+    .app-header .brand-words strong{font-size:17px}
+    .topbar .topbar-actions{gap:4px}
+    .topbar-actions .install-guide-btn>span:first-child{display:none}
+  }
+  .appearance-open{overflow:hidden}
+  .appearance-dialog:not([open]){display:none}
+  .appearance-dialog[open] {
+    display:block;position:fixed;inset:0;z-index:9990;margin:auto;padding:0;box-sizing:border-box;
+    width:min(404px,calc(100% - 28px));height:fit-content;max-height:90vh;max-height:90dvh;
+    border-radius:19px;border:1px solid var(--ap-border);background:var(--ap-surface);color:var(--ap-ink);
+    box-shadow:0 16px 72px #06152155;overscroll-behavior:contain;overflow:auto;
+    font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  }
+  .appearance-dialog::backdrop{background:#030d19a3}
+  .appearance-body{padding:23px}
+  .appearance-dialog h2{margin:0;color:var(--ap-ink);font-size:23px;line-height:1.3}
+  .appearance-hint{font-size:14px;color:var(--ap-muted);margin:7px 0 19px}
+  .appearance-dialog fieldset{padding:0;border:0;margin:0 0 16px;min-width:0}
+  .appearance-dialog legend{color:var(--ap-ink);font-size:14px;font-weight:700;margin:0 0 8px;padding:0}
+  .appearance-dialog label{
+    display:flex;cursor:pointer;align-items:center;gap:12px;min-height:44px;
+    border-radius:10px;border:1px solid var(--ap-border);color:var(--ap-ink);background:var(--ap-surface);
+  }
+  .appearance-dialog label.is-active{
+    color:var(--ap-accent);border-color:var(--ap-accent);background:var(--ap-active);box-shadow:inset 0 0 0 1px var(--ap-accent);
+  }
+  .appearance-mode{padding:13px}
+  .appearance-mode+.appearance-mode{margin-top:8px}
+  .appearance-mode b{font-size:15px;display:block}
+  .appearance-mode small{display:block;font-size:13px;color:var(--ap-muted);line-height:1.35;margin-top:2px}
+  .appearance-mode svg{width:23px;height:23px;flex:none;color:var(--ap-accent)}
+  .appearance-mode input{flex:none;width:19px;height:19px;margin:0 0 0 auto;accent-color:var(--ap-accent)}
+  .appearance-sizes>div{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+  .appearance-sizes label{position:relative;justify-content:center;font-size:14px;font-weight:600}
+  .appearance-sizes input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+  .appearance-dialog label:focus-within,.appearance-close:focus-visible,.appearance-toggle:focus-visible{outline:3px solid var(--ap-accent);outline-offset:2px}
+  .appearance-dialog .appearance-mode input:focus{outline:none}
+  .appearance-sample{margin:8px 0 0;color:var(--ap-muted);text-align:center;font-size:var(--ap-sample)}
+  .appearance-close{cursor:pointer;font:650 16px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    min-height:46px;width:100%;border:0;border-radius:10px;background:var(--ap-control);color:var(--ap-on)}
+  @media(max-width:380px){.appearance-body{padding:17px}.appearance-mode{padding:11px;gap:10px}}
+  @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}body *,body *::before,body *::after{transition-duration:0s!important;animation-duration:.001s!important;animation-iteration-count:1!important}}
+  html[data-reading=large]{--ap-sample:18px;--ap-minor:15px;--ap-title:21px}
+  html[data-reading=larger]{--ap-sample:21px;--ap-minor:17px;--ap-title:23px}
+  html:is([data-reading=large],[data-reading=larger]) :is(.checklist-text,.guide-note,.guide-original,.guide-route-option,.full-source-text,.card-excerpt,.result-card h3,.ficha-card h3,.card-description,.card-open,.open-card,.detail-body p,.detail-body li,.reading-field .source-paragraph,.reading-table-cell,.reading-equation,.source-metadata dd,.quick-population,.quick-meta strong,.definition-list dd,.reference-content,.content-list,.source-choice-document,.code-entry h3,.code-entry p,.source-panel p,.edus-guidance-body,.documentary-text pre,.review-supplement li,.source-paragraph,.source-metadata-intro,.priority-panel p,.success-criterion p,.topic-intro p,.card-main h3){
+    font-size:var(--ap-sample)!important;line-height:1.56!important;overflow-wrap:anywhere;-webkit-line-clamp:unset;max-height:none;
+  }
+  html:is([data-reading=large],[data-reading=larger]) :is(.checklist-group-title,.reading-field-heading,.quick-block h4,.source-panel h3,.source-choice strong,.checklist-header h2,.card-main h3,.ficha-card h3,.detail-body .detail-section h3){
+    font-size:var(--ap-title)!important;line-height:1.4!important;overflow-wrap:anywhere;
+  }
+  html:is([data-reading=large],[data-reading=larger]) :is(.source-choice-label,.source-choice span,.checklist-footnote,.requirements-included,.card-specialty,.detail-specialty,.topic-source-summary,.detail-body small,.detail-body .small-text,.source-meta,.code-role,.detail-code-entry,.detail-body .feedback-inline,.source-metadata dt,.reading-table-context,.review-page-links,.guide-related,.checklist-general-link,.topic-label){
+    font-size:var(--ap-minor)!important;line-height:1.48!important;overflow-wrap:anywhere;
+  }
+  html[data-theme=dark] :focus-visible {outline-color:#91dcff!important}
+  html[data-theme=dark] ::selection {background:#b8e5ff;color:#082c43}
+  html[data-theme=dark] :is(kbd,select,option,textarea,input:not([type=radio],[type=checkbox],[type=range]),.searchbox,.search-field) {
+    background-color:var(--ap-paper)!important;color:var(--ap-ink)!important;border-color:#69869c!important;
+  }
+  html[data-theme=dark] input::placeholder,html[data-theme=dark] textarea::placeholder{color:#aac1d3!important;opacity:1}
+  html[data-theme=dark] :is(.search-field,.searchbox):focus-within{box-shadow:0 0 0 3px #6bb9ec66;border-color:var(--ap-accent)!important}
+  html[data-theme=dark] a:hover {color:#cdf0ff}
+  html[data-theme=dark] :is(.toast,.skip-link){background:#caebff;color:#0e344b}
+  html[data-theme=dark] :is(.toast,.skip-link) a{color:#0e344b}
+  html[data-theme=dark] :is(.appearance-toggle,.appearance-close,.appearance-dialog label){transition:none}
+}
+@media print {
+  .appearance-toggle,.appearance-dialog,.appearance-dialog[open]{display:none!important}
+  html[data-theme]{color-scheme:light;background:white!important}
+}
+/* EPSS. La banda y el fondo de cada familia se derivan de su color original. */
+@media screen {
+  html[data-theme=dark] :is(.ficha-card,.detail-panel,.code-entry,.code-topic-button,.chip,.side-topics button){
+    --ap-family:color-mix(in srgb,var(--topic,#3583b6) 52%,#e3f4ff);
+    --ap-tint:color-mix(in srgb,var(--topic,#3583b6) 20%,#112331);
+    --ap-edge:color-mix(in srgb,var(--topic,#3583b6) 55%,#738e9c);
+  }
+  html[data-theme=dark] :is(.sidebar,.mobile-nav,.detail-panel,.detail-header,.update-card,.source-card,.section-heading .version-strip,.empty-state,.install-panel,.edition-card,.code-clarification,.mr-context,.mr-explanation,.hospital-scope-filter,.recording-requirements,.source-aligned-block){
+    background:var(--ap-surface);border-color:var(--line);color:var(--ink);
+  }
+  html[data-theme=dark] :is(.topbar,.utility-bar,.page-footer,.secondary-nav,.code-toolbar,.feedback-inline,.detail-section,.quick-precisions,.reading-table-row,.source-metadata-field){border-color:var(--line)!important}
+  html[data-theme=dark] :is(.side-nav button,.side-topics button,.side-footer,.nav-mr-label,.regional-name,.initiative-label,.scope-line,.utility-link,.utility-brand,.footer-links>a,.footer-links button,.page-footer,.small-text,.search-examples,.catalog-hero p,.card-description,.meta-label,.code-toolbar,.toolbar span,.side-nav .nav-count,.sidebar-label,.mr-context p,.field-text,.mr-period-label,.stat-foot,.small,.source-meta,.source-meta-row,.code-role,.footer-author,.app-release-info,.credits-support,.feedback-inline span,.product-subtitle,.update-kind,.hospital-scope-filter p,.mobile-nav button,.ficha-card .card-type-label,.base-version-label,.install-intro,.install-browser-note,.code-result-header p,.code-toolbar p,.catalog-hero-copy p,.source-document-identity,.section-heading p,.searchbox svg,.code-result-header,.code-topic-label) {color:var(--ap-muted)}
+  html[data-theme=dark] :is(.brand,.brand small,.brand b,.side-footer strong,.initiative-label strong,.utility-brand b,.utility-link.codes-access,.utility-link:hover,.regional-credit b,.regional-credit-name,.text-link,.source-link,.source-document-link,.search-examples button,.code-search-actions button,.toolbar h2,.catalog-hero .eyebrow,.feedback-inline a,.catalog-scope button,.source-card h2,.side-nav .active,.mr-explanation summary,.side-topics button.active,.code-topic-picker button strong,.edition-card h2,.install-help-link,.update-card a,.scope-label,.mr-period-value,.credits-full-name,.mr-period-value strong) {color:var(--ap-accent)}
+  html[data-theme=dark] :is(.scope-badge,.install-guide-btn,.icon-btn,.nav-count,.change-pill,.status-badge,.update-meta .pill,.edition-strip,.search-codes-link,.search-examples .search-codes-link,.source-badge,.credits-access,.chip,.catalog-scope,.notice,.mr-formula,.mr-period-value,.catalog-status,.integrated-changes,.detail-family,.detail-badges .pill,.source-card .source-badge,.reference-note,.related-indicators,.install-tip,.code-search-actions button,.code-result-header button,.version-strip,.mr-badge,.copy-code,.regional-credit,.regional-authorship,.mr-history,.source-page-heading,.quick-calculation,.quick-meta,.metric-box,.recording-explanation,.edus-timing-note,.hospital-applicability-panel,.code-role,.institutional-credit,.ficha-code-heading,.install-device-tabs) {
+    color:var(--ap-accent);background:var(--ap-subtle);border-color:var(--ap-border);
+  }
+  html[data-theme=dark] :is(.side-nav button,.side-topics button,.side-topics a,.mobile-nav button):is(:hover,.active) {background:var(--ap-active);color:var(--ap-accent)}
+  html[data-theme=dark] :is(.side-topics button.active,.side-nav button.active){box-shadow:inset 3px 0 var(--ap-accent)}
+  html[data-theme=dark] .side-topics .topic-dot{background:var(--ap-family)!important}
+  html[data-theme=dark] :is(.front-tabs button,.install-device-tabs button,.btn,.btn.ghost,.code-result-header button,.card-open,.close-btn){
+    color:var(--ap-ink);background:var(--ap-surface);border-color:var(--ap-border);box-shadow:none;
+  }
+  html[data-theme=dark] .front-tabs button :is(em,.tab-icon,b,small){color:inherit}
+  html[data-theme=dark] .front-tabs button:not(.active) small{color:var(--ap-muted)}
+  html[data-theme=dark] :is(.front-tabs button[aria-current=page],.front-tabs button.active,.install-device-tabs button.active,.install-device-tabs button[aria-selected=true],.chip.active){
+    background:var(--ap-active)!important;color:var(--ap-accent)!important;border-color:var(--ap-accent)!important;box-shadow:inset 0 0 0 1px var(--ap-accent)!important;
+  }
+  html[data-theme=dark] :is(.btn,.icon-btn,.utility-link.credits-access,.install-guide-btn,.chip,.front-tabs button,.install-device-tabs button):not(:disabled):hover{color:var(--ap-ink);border-color:var(--ap-accent);background:var(--ap-active)}
+  html[data-theme=dark] :is(.notice,.notice p,.mr-formula,.mr-explanation,.mr-explanation p,.catalog-status,.catalog-status p,.source-card p,.source-card li,.update-card li,.source-card strong,.page-footer strong,.update-card p,.update-card li,.source-card h3,.source-card dt,.edition-card p,.status-badge,.change-pill,.hospital-scope-filter label,.install-device-panel p,.install-device-panel li,.install-device-panel h3,.install-device-panel b,.install-tip,.install-steps li,.install-steps b,.install-app-heading h2,.reading-table-cell,.full-text,.original-text,.raw-text,.code-entry h3,.code-entry p,.code-entry li,.code-entry li strong,.code-entry-head strong,.catalog-scope strong,.catalog-scope button,.code-entry a,.code-clarification,.code-clarification p) {color:var(--ink)!important}
+  html[data-theme=dark] :is(.notice b,.edition-strip strong,.install-support,.install-tip b,.mr-context strong,.change-pill b,.code-entry .copy-code,.code-entry .code,.code-entry .code-related,.code-association-list button,.code-entry .code-indicator-note,.code-clarification strong,.code-clarification a,.code-related button,.mr-explanation summary svg){color:var(--ap-accent)}
+  html[data-theme=dark] :is(.ficha-card,.ficha-card.mr-card,.ficha-card[data-mr=true],.code-topic-button,.code-group .code-entry,.chip[data-topic]:not([data-topic=all])){
+    background:var(--ap-tint);color:var(--ap-ink);border-color:var(--ap-edge);box-shadow:none;
+  }
+  html[data-theme=dark] :is(.ficha-card,.code-topic-button,.code-group .code-entry){border-top-color:var(--ap-family)!important}
+  html[data-theme=dark] :is(.ficha-card,.code-topic-button,.chip[data-topic]):hover{border-color:var(--ap-family)!important;box-shadow:0 3px 16px #040d1960}
+  html[data-theme=dark] :is(.ficha-card,.code-entry,.code-topic-button) :is(.topic-label,.card-top .code,.favorite-btn,.card-open,.copy-code,.hospital-applicability,.status-badge,.code-role,.mr-badge,.code-indicator-note){
+    background:#0b1a2b9c;border-color:var(--ap-edge);color:var(--ap-family);
+  }
+  html[data-theme=dark] :is(.ficha-card h3,.ficha-card.complementary-card h3,.ficha-card p,.ficha-card .meta-value,.ficha-card .card-top .code,.code-topic-button strong,.code-entry .code-association-list li){color:var(--ap-ink)}
+  html[data-theme=dark] :is(.ficha-card .card-footer,.code-entry .code-association-list,.code-entry .code-entry-foot,.code-entry .code-association-list li){border-color:var(--ap-edge)}
+  html[data-theme=dark] :is(.code-topic-button small,.code-topic-button.active small,.ficha-card .card-type-label,.ficha-card.complementary-card .card-type-label){color:var(--ap-muted)}
+  html[data-theme=dark] .ficha-card .topic-label .topic-dot{background:var(--ap-family)}
+  html[data-theme=dark] .chip[data-topic]:not([data-topic=all])::before{background:var(--ap-family)}
+  html[data-theme=dark] .favorite-btn.saved{color:#ffd875!important}
+  html[data-theme=dark] .modal-backdrop{background:#030c17b3}
+  html[data-theme=dark] :is(#detail-modal,#install-modal) .detail-panel{background:var(--ap-paper);color:var(--ink);border-top-color:var(--ap-family)}
+  html[data-theme=dark] #detail-modal .detail-header{background:var(--ap-tint);border-color:var(--ap-edge)}
+  html[data-theme=dark] #detail-modal :is(.quick-summary.detail-section,.source-page,.detail-family,.detail-actions .btn,.icon-btn,.close-btn,.detail-badges .pill,.detail-code-entry,.success-criterion,.ficha-code-group,.integrated-changes,.quick-calculation,.definition-list,.ficha-initiative,.table-scroll,.hospital-applicability-panel,.source-metadata,.source-full,.reading-table,.reading-formula,.reading-switch,.code-clarification,.reading-table-headers span,.reading-table-cell,.source-layout,.source-metadata-intro,.reading-equation,.full-original-text,.source-layout-wrap,.recording-requirements,.related-indicators,.raw-text,.formula-text,.full-original-text pre,.summary-fallback) {color:var(--ink);background:var(--ap-surface);border-color:var(--ap-edge)}
+  html[data-theme=dark] #detail-modal :is(.detail-panel .detail-title,.detail-header,.detail-panel p,.source-metadata dd,.reading-field,.quick-block li,.definition-list dd,.detail-section li,.detail-section h3,.quick-meta strong,.quick-meta b,.integrated-changes,.integrated-changes li,.hospital-applicability-panel p,.detail-description,.source-paragraph,.success-criterion p,.source-layout,.source-field-label,.source-page h3,.table-scroll td,.table-scroll td:last-child,.detail-mode-switch b,.quick-population b,.code-clarification>p,.source-page-heading b,.source-metadata-bullet>span:last-child) {color:var(--ink)!important}
+  html[data-theme=dark] #detail-modal :is(.detail-code,.detail-badges .pill,.icon-btn,.close-btn,.integrated-changes>b,.ficha-initiative b,.source-metadata dt,.source-link,.text-link,.detail-actions .btn.ghost,.quick-summary .eyebrow,.reading-field-heading,.reading-table-caption,.reading-subheading,.reading-table-context,.quick-block h4,.success-criterion b,.quick-calculation h4,.detail-family,.reading-table-headers span,.code-clarification>strong,.source-page-heading,.feedback-inline a,.detail-body a,.hospital-applicability-panel h3,.reading-numerator,.detail-body .detail-code,.source-metadata-bullet>span:first-child){color:var(--ap-family)}
+  html[data-theme=dark] #detail-modal :is(.source-meta,.source-layout-hint,.source-document-identity,.ficha-initiative span,.small-text,.detail-kind,.detail-panel .reading-switch button,.reading-switch span,.detail-mode-switch span,.meta-label,.detail-footnote,.feedback-inline span,.source-metadata-intro,.ficha-code-heading small){color:var(--ap-muted)!important}
+  html[data-theme=dark] #detail-modal :is(.quick-block,.detail-section,.quick-population,.quick-meta,.quick-pitfalls,.reading-numerator,.reading-field,.hospital-service-tags,.full-source,.reading-table-row,.ficha-code-list,.table-scroll td,.source-page-heading,.detail-code-entry,.integrated-changes li,.success-criterion,.code-group,.code-association-list,.source-page-heading,.source-metadata-field){border-color:var(--ap-border)}
+  html[data-theme=dark] #detail-modal .quick-block li::before{color:var(--ap-family)}
+  html[data-theme=dark] #detail-modal .quick-pitfalls h4,html[data-theme=dark] #detail-modal .quick-pitfalls li::before{color:var(--ap-warning)}
+  html[data-theme=dark] #detail-modal .detail-family::before{background:var(--ap-family)}
+  html[data-theme=dark] #detail-modal :is(.table-scroll th,.detail-mode-switch,.reading-switch button.active,.quick-meta,.metric-box,.code-role,.source-page-heading,.source-layout-hint,.reading-table-cell,.reading-table-headers span,.reading-equation,.hospital-service-tags .pill){background:var(--ap-tint);color:var(--ap-family)!important;border-color:var(--ap-edge);box-shadow:none}
+  html[data-theme=dark] #detail-modal .reading-switch button.active :is(b,span){color:var(--ap-ink)!important}
+  html[data-theme=dark] #detail-modal .reading-switch button.active {box-shadow:inset 0 0 0 1px var(--ap-family);border-color:var(--ap-family)}
+  html[data-theme=dark] :is(.mr-new-badge,.pill.success,.badge.success,.success,.status-badge.success) {background:var(--ap-success-bg)!important;border-color:#467b66!important;color:var(--ap-success)!important}
+  html[data-theme=dark] :is(.notice.warning,.pending,.warning,.applicability-warning,.pill.amber,.status-badge.amber,.update-limit,.badge.amber) {background:var(--ap-warning-bg)!important;border-color:#a37d41!important;color:var(--ap-warning)!important}
+  html[data-theme=dark] :is(.edition-intro h1,.edition-intro p,.edition-intro a:not(.btn)){color:#fff}
+  html[data-theme=dark] #document-viewer{background:#081523;--document-topic:var(--ap-accent)!important;--document-tint:var(--ap-subtle)!important}
+  html[data-theme=dark] #document-viewer :is(.document-header,.document-footer,.document-toolbar,.document-status,button){background:var(--ap-surface);border-color:var(--ap-border);color:var(--ap-accent)}
+  html[data-theme=dark] #document-viewer :is(h2,.document-footer p,.document-page-entry,.document-status){color:var(--ink)}
+  html[data-theme=dark] #document-viewer .document-status.is-error{background:var(--ap-warning-bg);color:var(--ap-warning)}
+  html[data-theme=dark] :is(.btn.primary,#detail-modal .detail-actions .btn.primary,#document-viewer button.document-primary){
+    background:var(--ap-control);color:var(--ap-on)!important;border-color:var(--ap-control)
+  }
+
+  html[data-theme=dark] :is(.source-card summary,.code-association-list summary,.source-card .source-review,.code-association-list summary,.sidebar small,.utility-bar small,.topbar small,.empty-state p,.credits-panel small,.page-footer small){color:var(--ap-muted)!important}
+  html[data-theme=dark] #detail-modal :is(summary,summary span,.detail-section .eyebrow,.quick-meta span){color:var(--ap-family)!important}
+  html[data-theme=dark] #detail-modal .quick-meta small{color:var(--ap-muted)!important}
+  html[data-theme=dark] #detail-modal .edus-timing-note{background:var(--ap-warning-bg);border-color:#7b633f}
+  html[data-theme=dark] #detail-modal .edus-timing-note strong{color:var(--ap-warning)!important}
+  html[data-theme=dark] #install-modal :is(.detail-header,.install-device-tabs,.install-browser-note,.install-tip,.install-steps li){
+    color:var(--ink);background:var(--ap-surface);border-color:var(--ap-border)
+  }
+  html[data-theme=dark] #install-modal :is(.install-intro,.detail-header span,.install-browser-note strong,.install-browser-note p,.install-steps strong,.install-help-link,.install-device-tabs button){
+    color:var(--ap-muted);background:none
+  }
+  html[data-theme=dark] #install-modal .install-device-tabs button.active{
+    color:var(--ap-on);background:var(--ap-control);border-color:var(--ap-control)
+  }
+  html[data-theme=dark] #install-modal .install-help-link{color:var(--ap-accent)}
+}
+@media screen {
+  html[data-theme=dark] #detail-modal .ficha-codes>.code-entry {background:var(--ap-surface);border-color:var(--ap-edge)}
+  html[data-theme=dark] #detail-modal .ficha-codes .copy-code{background:var(--ap-tint);color:var(--ap-family);border-color:var(--ap-edge)}
+  /* Mantener legibles las leyendas secundarias sobre celestes claros. */
+  html[data-theme=light] :is(.initiative-label,.product-subtitle,.utility-link:not(.active),.app-release-info,.search-examples span,.small-text,.catalog-hero-copy p,.empty-state p,.section-heading p,.update-meta span,.code-toolbar span,.code-toolbar p,.source-card p,.source-card .source-badge,.page-footer div span,.mr-context p,.front-tabs button:not(.active) em,.hospital-scope-filter p,.source-origin-badge,.mobile-nav button:not(.active),#result-count,#detail-modal .source-meta,#detail-modal .quick-meta span,#detail-modal .quick-meta small,#detail-modal .detail-footnote,#detail-modal .feedback-inline span,#detail-modal .detail-section>p,#detail-modal .mr-history p,.code-role,#install-modal .install-device-tabs button:not(.active)){
+    color:#405c71
+  }
+  html[data-theme=light] :is(.front-tabs button.active em,.btn.ghost,.footer-links a,.footer-links button,.code-association-list summary,.code-association-list .text-link,.code-association-list .source-link){color:#12547e}
+  html[data-theme=light] .chip.active[data-topic=all]{background:#176d9a}
+  html[data-theme=light] :is(input,textarea)::placeholder{color:#536c80;opacity:1}
+}
+@media screen {
+  html[data-theme=light] :is(.sidebar-label,.sidebar small,.catalog-scope .scope-label,.catalog-scope button,.searchbox kbd){color:#405c71}
+  /* Un grupo por fila: página y ampliación. */
+  @media (max-width:450px) {
+    #document-viewer .document-toolbar{display:grid;grid-template-columns:48px minmax(0,190px) 48px;gap:5px 8px;justify-content:center}
+    #document-viewer .document-toolbar-separator{display:none}
+    #document-viewer .document-page-entry{justify-content:center;white-space:nowrap}
+    #document-viewer .document-page-entry input{font-size:16px;width:58px}
+  }
+}

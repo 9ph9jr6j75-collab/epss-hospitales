@@ -17,18 +17,18 @@
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" sizes="180x180" href="assets/icon-180.png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="styles.css?v=20261213-r2">
+  <link rel="stylesheet" href="styles.css?v=20261213-r3">
   <link rel="stylesheet" href="document-viewer.css">
   <link rel="stylesheet" href="search-enhancements.css">
   <link rel="stylesheet" href="ficha-tools.css">
   <link rel="stylesheet" href="mobile.css">
-  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="theme.css?v=20261213-r3">
   <script src="theme.js"></script>
   <script defer src="local-documents.js"></script>
   <script defer src="ficha-tools.js"></script>
   <script defer src="full-reader.js"></script>
   <script defer src="document-viewer.js"></script>
-  <script defer src="app-v2.js?v=20261213-r2"></script>
+  <script defer src="app-v2.js?v=20261213-r3"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Ir al contenido</a>
@@ -53,9 +53,9 @@
   <div class="workspace">
     <header class="topbar">
       <div class="regional-identity"><span class="initiative-label">Iniciativa de la <strong>DRIPSSHA</strong> · Huetar Atlántica</span><span class="regional-name sr-only">Dirección de Red Integrada de Prestación de Servicios de Salud <b>Huetar Atlántica</b></span><span class="scope-line">Hospitales · Segundo y tercer nivel de atención</span></div>
-      <div class="topbar-actions"><span class="scope-badge">Hospitales</span><div class="install-actions"><button class="install-guide-btn" id="install-btn" aria-label="Ver cómo agregar la app al teléfono o a la computadora"><span data-icon="phone"></span><span id="install-btn-label">Instalar app</span></button><button class="install-guide-btn hidden" id="install-help-btn">Cómo instalar</button></div></div>
+      <div class="topbar-actions"><span class="scope-badge">Hospitales</span><button type="button" class="install-guide-btn" id="install-btn" hidden disabled aria-haspopup="dialog" aria-controls="install-modal" aria-label="Instalar app en el teléfono o la computadora"><span data-icon="phone"></span><span id="install-btn-label">Instalar app</span></button></div>
     </header>
-    <div class="utility-bar"><div class="utility-product"><span class="utility-brand">EPSS <b>a la mano</b></span><small class="product-subtitle">Fichas técnicas · Hospitales</small></div><div class="utility-links"><button class="utility-link credits-access" data-view="fuentes" aria-label="Fuentes y créditos de la iniciativa"><span data-icon="file"></span><span class="credits-label-full">Fuentes y créditos</span><span class="credits-label-short">Créditos</span></button><button class="utility-link" data-view="cambios"><span data-icon="refresh"></span>Cambios</button><button class="utility-link codes-access" data-view="codigos"><span data-icon="codes"></span>Códigos CIE-10</button></div><div class="app-release-info"><span>Versión actualizada: <time datetime="2026-12-13T10:52-06:00">13 de diciembre de 2026, 10:52</time></span></div></div>
+    <div class="utility-bar"><div class="utility-product"><span class="utility-brand">EPSS <b>a la mano</b></span><small class="product-subtitle">Fichas técnicas · Hospitales</small></div><div class="utility-links"><button class="utility-link credits-access" data-view="fuentes" aria-label="Fuentes y créditos de la iniciativa"><span data-icon="file"></span><span class="credits-label-full">Fuentes y créditos</span><span class="credits-label-short">Créditos</span></button><button class="utility-link" data-view="cambios"><span data-icon="refresh"></span>Cambios</button><button class="utility-link codes-access" data-view="codigos"><span data-icon="codes"></span>Códigos CIE-10</button></div><div class="app-release-info"><span>Versión actualizada: <time datetime="2026-12-13T11:32-06:00">13 de diciembre de 2026, 11:32</time></span></div></div>
     <nav class="front-tabs" aria-label="Consulta hospitalaria">
       <button data-view="evaluacion" class="active" aria-current="page"><span class="tab-icon" data-icon="grid"></span><span><b>Evaluación</b><small>Indicadores de hospitales</small></span><em id="count-evaluation">…</em></button>
       <button data-view="complementarios" aria-label="Indicadores complementarios"><span class="tab-icon" data-icon="file"></span><span><b><span class="tab-label-full">Complementarios</span><span class="tab-label-short">Complement.</span></b><small>Apoyo al análisis y seguimiento</small></span><em id="count-complementary">…</em></button>
@@ -119,6 +119,7 @@
       <section id="view-cambios" class="view hidden"><div class="section-heading"><div class="eyebrow">CAMBIOS CON RESPALDO DOCUMENTAL</div><h1>Modificaciones de las fichas</h1><p>Consulte qué cambió y abra la fuente correspondiente.</p></div><div class="notice"><span data-icon="refresh"></span><div><b>Las modificaciones también están dentro de cada ficha.</b><p>El Resumen y la versión Completa corresponden a la misma fuente. Este historial ayuda a reconocer las diferencias entre versiones.</p></div></div><div class="updates-list" id="updates"></div><h2 class="subsection-title">Precisiones para la consulta</h2><div class="updates-list" id="interpretation-notes"></div></section>
       <section id="view-fuentes" class="view hidden">
         <div class="section-heading"><div class="eyebrow">RESPALDO DE LA CONSULTA</div><h1>Fuentes y créditos</h1><p>Fichas técnicas EPSS 2024-2028, con su código y versión identificados.</p></div>
+        <button type="button" class="install-guide-btn" id="install-help-btn" aria-haspopup="dialog" aria-controls="install-modal">Cómo instalar en otro dispositivo</button>
         <article class="source-card source-wide regional-authorship"><span class="source-badge accent">INICIATIVA REGIONAL</span><h2>DRIPSSHA</h2><p class="credits-full-name">Dirección de Red Integrada de Prestación de Servicios de Salud Huetar Atlántica</p><p>Iniciativa de la herramienta y elaboración de los resúmenes de consulta.</p><p>EPSS a la mano facilita la consulta de las fichas técnicas para hospitales.</p><div class="credits-support"><h3>Fichas técnicas oficiales</h3><p>Dirección Compra de Servicios de Salud de la CCSS. Cada indicador identifica el documento y la versión que respaldan sus criterios.</p></div></article>
         <article class="source-card source-wide feedback-card"><span class="source-badge accent">OBSERVACIONES Y MEJORAS</span><h2>Reportar un error o sugerir una mejora</h2><p>Si detecta un error o tiene una observación sobre la herramienta, escriba a <a data-feedback href="mailto:msolanoc@ccss.sa.cr?subject=EPSS%20a%20la%20mano%3A%20observaci%C3%B3n%20o%20mejora">msolanoc@ccss.sa.cr</a>. Indique la ficha o el indicador y describa lo observado.</p><p class="small-text">Los reportes permiten revisar el contenido y preparar las correcciones de la herramienta.</p></article>
         <div class="sources-grid" id="source-documents"></div>

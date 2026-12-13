@@ -10,7 +10,12 @@ assert.match(source,/\ninit\(\);\s*$/);
 assert.match(html,/id="native-install" disabled/);
 assert.match(html,/id="install-status" role="status" aria-live="polite"/);
 assert.match(html,/id="install-btn-label">Instalar app<\/span>/);
-assert.match(html,/class="install-guide-btn hidden" id="install-help-btn">Cómo instalar/);
+const topbar=html.match(/<header class="topbar">([\s\S]*?)<\/header>/)[1];
+const credits=html.match(/<section id="view-fuentes"[^>]*>([\s\S]*?)<\/section>/)[1];
+assert.match(topbar,/id="install-btn"[^>]*\bhidden\b[^>]*\bdisabled\b/, 'El control debe iniciar oculto antes de detectar el modo');
+assert.doesNotMatch(topbar,/App instalada|Cómo instalar|install-help-btn/);
+assert.match(credits,/id="install-help-btn"[^>]*aria-controls="install-modal">Cómo instalar en otro dispositivo/);
+assert.equal((html.match(/id="install-help-btn"/g)||[]).length,1);
 const appSource=source.replace(/\ninit\(\);\s*$/,'');
 
 function app({standalone=false,iosStandalone=false,legacyMedia=false,noMatchMedia=false,stored=null}={}){
@@ -30,7 +35,8 @@ function app({standalone=false,iosStandalone=false,legacyMedia=false,noMatchMedi
     focus(){document.activeElement=value;},setAttribute(name,text){attributes.set(name,String(text));},getAttribute:name=>attributes.get(name),hasAttribute:name=>attributes.has(name),
     closest:selector=>selector.includes('button')?value:null,querySelectorAll:()=>[],getClientRects:()=>classes.has('hidden')?[]:[{}]};
    if(key==='#native-install'){value.disabled=true;classes.add('hidden');}
-   if(key==='#install-help-btn')classes.add('hidden');
+   if(key==='#install-btn')value.disabled=value.hidden=true;
+   if(key==='#install-btn-label')value.textContent='Instalar app';
    if(key==='#install-modal'||key==='#detail-modal')classes.add('hidden');
    elements.set(key,value);
   }
@@ -45,7 +51,7 @@ function app({standalone=false,iosStandalone=false,legacyMedia=false,noMatchMedi
  if(!noMatchMedia)window.matchMedia=query=>{assert.equal(query,'(display-mode: standalone)');return media;};
  vm.runInNewContext(appSource,{document,window,navigator,localStorage:{getItem:()=>stored,setItem:(...args)=>writes.push(args)},setTimeout,clearTimeout,URL});
  return {element,writes,media,navigator,
-  async click(key){const target=element(key);if(target.disabled||target.classList.contains('hidden'))return;target.focus();await target.dispatch('click');await Promise.all((documentListeners.get('click')||[]).map(handler=>handler({target})));},
+  async click(key){const target=element(key);if(target.disabled||target.hidden||target.classList.contains('hidden'))return;target.focus();await target.dispatch('click');await Promise.all((documentListeners.get('click')||[]).map(handler=>handler({target})));},
   emit(event){for(const handler of windowListeners.get('beforeinstallprompt')||[])handler(event);},
   emitWindow(type){for(const handler of windowListeners.get(type)||[])handler({});},
   emitDocument(type){for(const handler of documentListeners.get(type)||[])handler({});},
@@ -61,8 +67,8 @@ function deferred(){let resolve,reject;const promise=new Promise((yes,no)=>{reso
 function installEvent(prompt,userChoice){return{calls:0,prevented:0,preventDefault(){this.prevented++;},prompt(){this.calls++;return prompt();},userChoice};}
 function unavailable(site){assert.equal(site.native.disabled,true);assert.equal(site.native.classList.contains('hidden'),true);}
 function available(site){assert.equal(site.native.disabled,false);assert.equal(site.native.classList.contains('hidden'),false);}
-function browserHeader(site){assert.equal(site.install.disabled,false);assert.equal(site.element('#install-btn-label').textContent,'Instalar app');assert.equal(site.help.classList.contains('hidden'),true);}
-function installedHeader(site){assert.equal(site.install.disabled,true);assert.equal(site.element('#install-btn-label').textContent,'App instalada');assert.equal(site.help.classList.contains('hidden'),false);unavailable(site);}
+function browserHeader(site){assert.equal(site.install.disabled,false);assert.equal(site.element('#install-btn-label').textContent,'Instalar app');assert.equal(site.install.hidden,false);assert.equal(site.help.classList.contains('hidden'),false);}
+function installedHeader(site){assert.equal(site.install.disabled,true);assert.equal(site.install.hidden,true);assert.equal(site.element('#install-btn-label').textContent,'Instalar app');assert.equal(site.help.classList.contains('hidden'),false);unavailable(site);}
 async function instructions(site){
  const opener=site.install.disabled?'#install-help-btn':'#install-btn';
  await site.click(opener);
@@ -148,7 +154,7 @@ assert.match(concurrent.status,/Solicitud aceptada/);unavailable(concurrent);awa
 
 for(const options of [{standalone:true},{iosStandalone:true},{standalone:true,legacyMedia:true},{iosStandalone:true,noMatchMedia:true}]){
  const site=app(options),event=installEvent(()=>Promise.resolve({outcome:'accepted'}));
- installedHeader(site);await instructions(site);
+ installedHeader(site);await site.click('#install-btn');assert.ok(site.modal.classList.contains('hidden'));await instructions(site);
  site.emit(event);assert.equal(event.prevented,1);unavailable(site);
  await site.native.dispatch('click');assert.equal(event.calls,0,'No debe solicitar instalación dentro de la app');
  installedHeader(site);assert.deepEqual(site.writes,[]);
@@ -162,10 +168,10 @@ changing.emit(stale);available(changing);
 await changing.click('#install-btn');
 changing.setStandalone(true);installedHeader(changing);
 await changing.native.dispatch('click');assert.equal(stale.calls,0,'Cambiar a standalone debe descartar el evento anterior');
-await changing.click('#close-install');assert.equal(changing.activeElement,changing.help,'Si cambia el modo con la guía abierta, el foco debe volver a la ayuda habilitada');
+await changing.click('#close-install');assert.equal(changing.activeElement,changing.element('.utility-links .credits-access'),'Si se oculta el control que abrió la guía, el foco debe volver al botón visible de créditos');
 await changing.click('#install-help-btn');
 changing.setStandalone(false);browserHeader(changing);
-await changing.click('#close-install');assert.equal(changing.activeElement,changing.install,'Al volver al navegador, el foco no debe regresar a una ayuda oculta');
+await changing.click('#close-install');assert.equal(changing.activeElement,changing.help,'La ayuda en créditos se conserva al cambiar de modo');
 await instructions(changing);unavailable(changing);
 const legacy=app({legacyMedia:true});legacy.setStandalone(true);installedHeader(legacy);legacy.setStandalone(false);browserHeader(legacy);
 for(const event of ['mode-change','appinstalled']){
@@ -175,6 +181,15 @@ for(const event of ['mode-change','appinstalled']){
  unavailable(site);assert.equal(site.activeElement,site.element('#close-install'),'Ocultar la solicitud enfocada debe devolver el foco a Cerrar');
 }
 
+const headerFocus=app();
+headerFocus.install.focus();
+headerFocus.setStandalone(true);
+assert.equal(headerFocus.activeElement,headerFocus.element('.utility-links .credits-access'));
+headerFocus.setStandalone(false);
+await headerFocus.click('#install-help-btn');
+assert.ok(!headerFocus.modal.classList.contains('hidden'));
+await headerFocus.click('#close-install');
+assert.equal(headerFocus.activeElement,headerFocus.help);
 const restored=app();
 restored.media.matches=true;restored.emitWindow('pageshow');installedHeader(restored);
 restored.media.matches=false;restored.emitDocument('visibilitychange');browserHeader(restored);

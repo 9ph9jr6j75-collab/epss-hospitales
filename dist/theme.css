@@ -191,7 +191,8 @@
   html[data-theme=dark] :is(.mr-new-badge,.pill.success,.badge.success,.success,.status-badge.success) {background:var(--ap-success-bg)!important;border-color:#467b66!important;color:var(--ap-success)!important}
   html[data-theme=dark] :is(.notice.warning,.pending,.warning,.applicability-warning,.pill.amber,.status-badge.amber,.update-limit,.badge.amber) {background:var(--ap-warning-bg)!important;border-color:#a37d41!important;color:var(--ap-warning)!important}
   html[data-theme=dark] :is(.edition-intro h1,.edition-intro p,.edition-intro a:not(.btn)){color:#fff}
-  html[data-theme=dark] #document-viewer{background:#081523;--document-topic:var(--ap-accent)!important;--document-tint:var(--ap-subtle)!important}
+  html[data-theme=dark] #document-viewer{background:#081523;--document-topic:var(--ap-accent);--document-tint:var(--ap-subtle)}
+  html[data-theme=dark] #document-viewer .document-eyebrow{color:var(--ap-accent)}
   html[data-theme=dark] #document-viewer :is(.document-header,.document-footer,.document-toolbar,.document-status,button){background:var(--ap-surface);border-color:var(--ap-border);color:var(--ap-accent)}
   html[data-theme=dark] #document-viewer :is(h2,.document-footer p,.document-page-entry,.document-status){color:var(--ink)}
   html[data-theme=dark] #document-viewer .document-status.is-error{background:var(--ap-warning-bg);color:var(--ap-warning)}
@@ -234,5 +235,178 @@
     #document-viewer .document-toolbar-separator{display:none}
     #document-viewer .document-page-entry{justify-content:center;white-space:nowrap}
     #document-viewer .document-page-entry input{font-size:16px;width:58px}
+  }
+}
+
+/* EPSS. Identidad de las familias clínicas y de gestión, común a ambos niveles.
+   Cada ID tiene su propio tono de texto, acento y fondo en ambos modos. */
+@media screen {
+  :is([data-family="01"],[data-topic="01"],[data-code-topic="01"]) {
+    --day-ink:#90124f;--day-mark:#db267c;--day-fill:#ffd6e8;
+    --night-ink:#ffa7d1;--night-mark:#ff66aa;--night-fill:#55203e;
+  }
+  :is([data-family="02"],[data-topic="02"],[data-code-topic="02"]) {
+    --day-ink:#00594d;--day-mark:#008977;--day-fill:#b0f0db;
+    --night-ink:#67efd0;--night-mark:#32d5b1;--night-fill:#0d443a;
+  }
+  :is([data-family="03"],[data-topic="03"],[data-code-topic="03"]) {
+    --day-ink:#173f92;--day-mark:#2563dc;--day-fill:#bfdaff;
+    --night-ink:#a4c8ff;--night-mark:#619aff;--night-fill:#153767;
+  }
+  :is([data-family="04"],[data-topic="04"],[data-code-topic="04"]) {
+    --day-ink:#704900;--day-mark:#b17600;--day-fill:#ffeba1;
+    --night-ink:#ffd76d;--night-mark:#ffc234;--night-fill:#4e390c;
+  }
+  :is([data-family="05"],[data-topic="05"],[data-code-topic="05"]) {
+    --day-ink:#823509;--day-mark:#c95308;--day-fill:#ffd4ad;
+    --night-ink:#ffb588;--night-mark:#ff9547;--night-fill:#5b2c14;
+  }
+  :is([data-family="06"],[data-topic="06"],[data-code-topic="06"]) {
+    --day-ink:#00536e;--day-mark:#007fa8;--day-fill:#aeeaff;
+    --night-ink:#74defe;--night-mark:#36c9ed;--night-fill:#003f54;
+  }
+  :is([data-family="07"],[data-topic="07"],[data-code-topic="07"]) {
+    --day-ink:#4e32a1;--day-mark:#7850df;--day-fill:#dccbff;
+    --night-ink:#c7b4ff;--night-mark:#a084ff;--night-fill:#382766;
+  }
+  :is([data-family="08"],[data-topic="08"],[data-code-topic="08"]) {
+    --day-ink:#2f5a12;--day-mark:#5a8c15;--day-fill:#d2f3a8;
+    --night-ink:#b6ed75;--night-mark:#97da46;--night-fill:#2e4512;
+  }
+  :is([data-family="09"],[data-topic="09"],[data-code-topic="09"]) {
+    --day-ink:#931f20;--day-mark:#d3312c;--day-fill:#ffcbc4;
+    --night-ink:#ffaea5;--night-mark:#ff786b;--night-fill:#5a2225;
+  }
+  :is([data-family="10"],[data-topic="10"],[data-code-topic="10"]) {
+    --day-ink:#883408;--day-mark:#d54d0e;--day-fill:#ffd49b;
+    --night-ink:#ffbe75;--night-mark:#ff933e;--night-fill:#552f0e;
+  }
+  :is([data-family="11"],[data-topic="11"],[data-code-topic="11"]) {
+    --day-ink:#324457;--day-mark:#506375;--day-fill:#dde2e6;
+    --night-ink:#c9d9e9;--night-mark:#a8bbcd;--night-fill:#363e46;
+  }
+  :is([data-family="12"],[data-topic="12"],[data-code-topic="12"]) {
+    --day-ink:#005563;--day-mark:#007a88;--day-fill:#abe8e9;
+    --night-ink:#77ece8;--night-mark:#36d3d2;--night-fill:#024746;
+  }
+  :is([data-family="13"],[data-topic="13"],[data-code-topic="13"]) {
+    --day-ink:#77218d;--day-mark:#ab36c3;--day-fill:#f9ccf6;
+    --night-ink:#f1acff;--night-mark:#ea77ff;--night-fill:#511951;
+  }
+  :is([data-family="15"],[data-topic="15"],[data-code-topic="15"]) {
+    --day-ink:#2b5e1f;--day-mark:#3e882a;--day-fill:#c6f3ac;
+    --night-ink:#a6ef8e;--night-mark:#73d556;--night-fill:#22471b;
+  }
+  /* La banda, la etiqueta y el texto proceden de la misma familia. La ficha
+     conserva un fondo propio incluso cuando se activa el modo oscuro. */
+  html[data-theme] :is([data-family],[data-topic]:not([data-topic=all]),[data-code-topic]:not([data-code-topic=all])) {
+    --ap-family:var(--day-ink,#174e70);
+    --ap-mark:var(--day-mark,#256893);
+    --ap-tint:var(--day-fill,#e1eff9);
+    --ap-label:#fff;
+    --ap-card-ink:#142e43;
+    --ap-card-copy:#324d61;
+    --ap-card-muted:#374f64;
+    --ap-soft:#ffffffaf;
+    --ap-edge:color-mix(in srgb,var(--ap-mark) 56%,var(--ap-tint));
+    --topic:var(--ap-family)!important;
+    --topic-tint:var(--ap-tint)!important;
+  }
+  html[data-theme=dark] :is([data-family],[data-topic]:not([data-topic=all]),[data-code-topic]:not([data-code-topic=all])) {
+    --ap-family:var(--night-ink,#a7dbfb);
+    --ap-mark:var(--night-mark,#7bcefa);
+    --ap-tint:var(--night-fill,#193954);
+    --ap-label:#0a1926;
+    --ap-card-ink:#f9fbff;
+    --ap-card-copy:#ebf2fb;
+    --ap-card-muted:#d0dfed;
+    --ap-soft:#0718268f;
+  }
+  html[data-theme] [data-family] .code-entry {--ap-family:inherit;--ap-tint:inherit;--ap-edge:inherit}
+  html[data-theme] :is(.ficha-card[data-family],.code-topic-button[data-code-topic],.code-group[data-family] .code-entry){
+    background:var(--ap-tint);
+    border-color:var(--ap-edge);
+    border-top:6px solid var(--ap-mark)!important;
+    color:var(--ap-card-ink);
+  }
+  html[data-theme] :is(.ficha-card[data-family],.code-topic-button[data-code-topic]):is(:focus-visible,:hover,.active){
+    border-color:var(--ap-mark)!important;
+    box-shadow:0 0 0 1px var(--ap-mark);
+  }
+  html[data-theme] .code-topic-button[data-code-topic].active{
+    box-shadow:inset 0 0 0 2px var(--ap-mark);
+  }
+  html[data-theme] :is(.ficha-card[data-family] h3,.code-group[data-family] .code-entry h3,.code-topic-button[data-code-topic] strong){
+    color:var(--ap-card-ink);
+  }
+  html[data-theme] :is(.ficha-card[data-family]>p,.ficha-card[data-family] .meta-value,.code-group[data-family] .code-entry p,.code-group[data-family] .code-association-list li){
+    color:var(--ap-card-copy);
+  }
+  html[data-theme] :is(.ficha-card[data-family] .meta-label,.ficha-card[data-family] .card-type-label,.code-topic-button[data-code-topic] small,.code-group[data-family] .code-role){
+    color:var(--ap-card-muted);
+  }
+  html[data-theme] :is(.ficha-card[data-family] .card-footer,.code-group[data-family] .code-entry-foot,.code-group[data-family] .code-association-list){border-color:var(--ap-edge)}
+  html[data-theme] :is(.ficha-card[data-family] .card-top .code,.ficha-card[data-family] .card-open,.ficha-card[data-family] .favorite-btn:not(.saved),.code-group[data-family] .copy-code,.code-group[data-family] .code-role){
+    color:var(--ap-family);background:var(--ap-soft);border-color:var(--ap-edge);
+  }
+  html[data-theme] :is(.ficha-card[data-family] .topic-label,#detail-modal .detail-panel[data-family] .detail-family) {
+    color:var(--ap-label);background:var(--ap-family);border:0;
+    font-size:var(--ap-minor,12px);font-weight:700;letter-spacing:.012em;
+    line-height:1.45;max-width:100%;overflow-wrap:anywhere;text-transform:none;
+    padding:5px 9px;border-radius:6px;gap:7px;
+  }
+  html[data-theme] .ficha-card[data-family] .topic-label .topic-dot,
+  html[data-theme] #detail-modal .detail-panel[data-family] .detail-family::before {
+    width:7px;height:7px;background:currentColor;margin:0;
+  }
+  html[data-theme] .ficha-card[data-family] .card-open {
+    background:transparent;
+  }
+  html[data-theme] .ficha-card[data-family] .card-open svg {color:var(--ap-family)}
+  /* Selector por tema y menú lateral. El estado elegido invierte la etiqueta. */
+  html[data-theme] #topic-chips .chip[data-topic]:not([data-topic=all]){
+    color:var(--ap-family)!important;background:var(--ap-tint)!important;border-color:var(--ap-edge)!important;
+    font-weight:650;font-size:12px;
+  }
+  html[data-theme] #topic-chips .chip[data-topic]:not([data-topic=all]):is(:hover,:focus-visible){
+    border-color:var(--ap-mark)!important;box-shadow:inset 0 0 0 1px var(--ap-mark);
+  }
+  html[data-theme] #topic-chips .chip[data-topic]:not([data-topic=all]).active{
+    color:var(--ap-label)!important;background:var(--ap-family)!important;border-color:var(--ap-family)!important;
+    box-shadow:inset 0 0 0 1px var(--ap-family)!important;
+  }
+  html[data-theme] #topic-chips .chip[data-topic]:not([data-topic=all])::before,
+  html[data-theme] #side-topics [data-topic] .topic-dot{
+    width:10px;height:10px;background:var(--ap-mark)!important
+  }
+  html[data-theme] #topic-chips .chip[data-topic]:not([data-topic=all]).active::before{background:currentColor!important}
+  html[data-theme] #side-topics [data-topic]:is(.active,:hover,:focus-visible){
+    background:var(--ap-tint);color:var(--ap-family);box-shadow:inset 3px 0 var(--ap-mark)
+  }
+  html[data-theme] #side-topics [data-topic].active{font-weight:700}
+  /* Ficha y lectura del documento. */
+  html[data-theme] #detail-modal .detail-panel[data-family]{border-top:6px solid var(--ap-mark)}
+  html[data-theme] #detail-modal .detail-panel[data-family] .detail-header{gap:10px;background:var(--ap-tint);border-bottom-color:var(--ap-edge)}
+  html[data-theme] #detail-modal .detail-panel[data-family] .detail-title{
+    border-inline-start:5px solid var(--ap-mark);padding-inline-start:.52em;
+    color:var(--ap-card-ink)!important;overflow-wrap:anywhere
+  }
+  html[data-theme=light] #detail-modal .detail-panel[data-family] .reading-switch button:not(.active) {
+    color:var(--ap-card-copy);
+  }
+  html[data-theme] #detail-modal .detail-panel[data-family] .reading-switch button.active {
+    color:var(--ap-family);border-color:var(--ap-mark);box-shadow:inset 0 -3px var(--ap-mark);
+  }
+  html[data-theme] #detail-modal .detail-panel[data-family] .source-page-heading{
+    border-top:4px solid var(--ap-mark);padding-top:10px;
+  }
+  html[data-theme] .code-group[data-family] .code-result-header h2{
+    color:var(--ap-family);border-inline-start:4px solid var(--ap-mark);padding-inline-start:.55em;
+  }
+  html[data-theme] .code-group[data-family] .code-entry :is(.source-link,.text-link,summary){
+    color:var(--ap-family)!important;
+  }
+  html[data-theme] #document-viewer[style*="--document-topic"] .document-header {
+    border-top:5px solid var(--document-topic);
   }
 }

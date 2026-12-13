@@ -9,7 +9,7 @@
  const banner=document.createElement('div');
  banner.className='network-hint';banner.hidden=true;banner.setAttribute('role','status');
  document.querySelector('main')?.prepend(banner);
- const key='epss-hospitales-dripssha-20261213-r2';
+ const key='epss-hospitales-dripssha-20261213-r3';
  const stamp=(date=new Date())=>new Intl.DateTimeFormat('es-CR',{dateStyle:'short',timeStyle:'short',hour12:false,timeZone:'America/Costa_Rica'}).format(date);
  let checkId=0;
  async function check(){
@@ -24,7 +24,7 @@
      const downloaded=name=>cachedNames.has(new URL(name,here).href);
      const manifest=await (await cache.match('assets/pdfjs/asset-manifest.json')).json();
      const ready=manifest.files.every(downloaded);
-     const catalog=await (await cache.match('assets/catalogo.json?v=20261213-r2')).json();
+     const catalog=await (await cache.match('assets/catalogo.json?v=20261213-r3')).json();
      const files=[...new Set(catalog.documents.map(d=>d.file))],n=files.filter(downloaded).length;
      const saved=files.filter(downloaded);
      const dates=(await Promise.all(saved.map(async file=>Number((await cache.match(file))?.headers.get('X-Saved-At')||0)))).filter(Boolean);

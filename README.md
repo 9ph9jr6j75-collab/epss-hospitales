@@ -32,7 +32,7 @@ La aplicación es estática y se sirve desde `dist/`. La identidad de publicaci�
 
 Antes de publicar, comprobar el catálogo y los documentos, las vistas Resumen y Full, la navegación, el visor PDF y la ausencia de desbordamiento horizontal en teléfono y computadora. La caché y el almacenamiento local usan el prefijo propio `epss-hospitales-dripssha`.
 
-La actualización 2027 reúne 49 fichas activas, 19 de evaluación y 30 complementarias. Incorpora el diseño consolidado, las versiones vigentes de mamografía en red y eficiencia productiva, y la clasificación de 15-04-1.0 como ficha de apoyo. Las versiones sustituidas se pueden consultar desde sus enlaces históricos.
+La actualización 2027 reúne 49 fichas activas en el catálogo. Hay 19 de evaluación, 29 complementarias y una de apoyo. El total de fichas aplicables depende de los servicios de cada hospital. Incorpora el diseño consolidado, las versiones vigentes de mamografía en red y eficiencia productiva, y la clasificación de 15-04-1.0 como ficha de apoyo (páginas 146 y 192). Las versiones sustituidas se pueden consultar desde sus enlaces históricos.
 
 Las descargas individuales de 12-01 y 12-04 estaban vacías. Ambas se consultan en el PDF íntegro del diseño general, páginas 166–169 y 200–203 respectivamente, con sus anexos. El Resumen identifica este respaldo y la necesidad de cotejo con una descarga individual posterior. Los otros PDF conservan sus bytes y hashes SHA-256. La ficha escaneada 11-02 utiliza la transcripción previamente revisada visualmente.
 

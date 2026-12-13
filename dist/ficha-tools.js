@@ -27,20 +27,6 @@
       suffix + '</summary><div class="ft-content">' + content + '</div></details>';
   }
 
-  function warning(item) {
-    if (!item.documentWarning) return '';
-    const targets = [...new Set((item.sourceWarningPages || []).filter(n => Number.isInteger(n) && n > 0))];
-    if (!targets.length) targets.push(item.sourcePage || 1);
-    const links = targets.map(n => source(item, 'Ficha original, pág. ' + n, n)).join('');
-    const page = Number(item.designPage);
-    const counterpart = Number.isInteger(page) && page > 0 && (item.sourceFile !== designFile || !targets.includes(page))
-      ? link(designFile, page, 'Diseño EPSS 2027', 'Diseño 2027, pág. ' + page) : '';
-    const inventory = /pp\. 83 y 84/.test(item.documentWarning)
-      ? link(designFile, 83, 'Diseño EPSS 2027', 'Listado, págs. 83 y 84') : '';
-    return '<aside class="ft-warning" aria-label="Precisión documental"><strong>Antes de aplicar esta ficha</strong>' +
-      bullet(item.documentWarning) + '<div class="ft-actions">' + links + counterpart + inventory + '</div></aside>';
-  }
-
   function codeDirectory(item, selectedCode) {
     const codes = item.officialCodes || [];
     if (codes.length < 2) return '';
@@ -257,8 +243,7 @@
     const surface = document.getElementById('detail-body');
     const anchor = surface?.querySelector('.detail-actions');
     if (!anchor) return;
-    surface.querySelectorAll('.ft-tools,.ft-warning').forEach(el => el.remove());
-    surface.querySelector('.source-meta')?.insertAdjacentHTML('afterend', warning(item));
+    surface.querySelectorAll('.ft-tools').forEach(el => el.remove());
     const content = codeDirectory(item, selectedCode) + versions(item, all, archived, mrSet) +
       timing(item, all) + (item.historical ? '' : review(item, all));
     if (!content) return;

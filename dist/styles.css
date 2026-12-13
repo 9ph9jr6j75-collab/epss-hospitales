@@ -545,15 +545,13 @@ td { color: #4e697b; }
 .regional-credit { display:flex;align-items:center;gap:15px;padding:18px 21px;margin:0 0 22px;background:#def0fc;border:1px solid #b6d9ef;border-left:4px solid #218dc5;border-radius:10px; }
 .regional-credit-mark { display:grid;place-items:center;width:39px;height:44px;flex:none;color:#087bb7; }.regional-credit-mark svg { width:29px;height:29px; }
 .regional-credit p { margin:0;color:#276181;font-size:13px;line-height:1.55; }.regional-credit strong { color:#075e91;font-size:16px; }.regional-credit .regional-credit-name { margin-top:3px;font-size:14px;font-weight:600;color:#184c6c;max-width:780px; }
-.ficha-initiative { display:flex;flex-direction:column;gap:4px;margin:0 0 20px;padding:12px 14px;border-left:3px solid #3ba1d7;background:#eff8fe;color:#315f7b; }
-.ficha-initiative b { color:#075e91;font-size:12px; }.ficha-initiative span { font-size:11px;line-height:1.5; }
 @media(max-width:760px) {
  .topbar { flex-wrap:wrap;gap:9px;padding:15px 0 12px; }.topbar > .regional-identity { flex:1 0 100%;gap:4px; }.initiative-label { font-size:11px; }.initiative-label strong { font-size:16px; }.regional-name { font-size:12px;line-height:1.5; }
  .topbar .edition { max-width:none;text-align:left;font-size:10px!important; }.topbar .edition .icon-btn { width:27px;height:27px; }
  .front-tabs { margin-top:17px;gap:5px; }.front-tabs button { min-width:0;flex:1;padding:13px 8px;font-size:13px;gap:7px; }.front-tabs svg { width:18px;height:18px; }
  .hero { padding-top:25px; }.regional-credit { align-items:flex-start;padding:14px 13px;gap:8px;margin-bottom:17px; }.regional-credit-mark { width:25px;height:34px; }.regional-credit-mark svg { width:23px;height:23px; }.regional-credit p { font-size:11px; }.regional-credit strong { font-size:14px; }.regional-credit .regional-credit-name { font-size:12px;line-height:1.6; }
 }
-@media print { .front-tabs { display:none!important; }.ficha-initiative { break-inside:avoid;background:white;border-color:#629bbd; }.ficha-initiative b { font-size:11px; }.ficha-initiative span { font-size:10px; } }
+@media print { .front-tabs { display:none!important; } }
 
 /* Consulta de evaluación y complementarios. */
 :root { --celeste:#61b5e5;--navy:#163b58;--ink:#294b64;--muted:#637f92;--canvas:#f4f8fb;--line:#dbe7ef; }
@@ -765,7 +763,7 @@ body { background:var(--canvas); }
 }
 @media(max-width:370px) { .workspace { padding-left:13px;padding-right:13px; }.utility-bar > div { gap:10px; }.utility-link { font-size:9px; }.front-tabs { gap:5px; }.front-tabs button { padding:10px 8px; }.front-tabs b { font-size:11px; }.mr-context label { flex-basis:100%; }.mr-context .btn { order:4; }.toolbar-controls select { max-width:118px; } }
 @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; }*,*::before,*::after { animation-duration:.01ms!important;transition-duration:.01ms!important; }.ficha-card:hover { transform:none; } }
-@media print { .utility-bar,.topbar-actions,.front-tabs,.mobile-nav,.sidebar,.page-footer,.mr-context,.detail-mode-switch,.reading-switch { display:none!important; }.workspace { margin:0;padding:0;max-width:none; }.modal-backdrop { position:static!important;background:none!important;padding:0!important; }.detail-panel { max-width:none;width:100%;max-height:none;overflow:visible;border:0;border-radius:0;box-shadow:none; }.detail-body { padding:0; }.detail-header { display:none; }.detail-title { font-size:23px; }.ficha-initiative { display:flex!important; }.criteria-grid { grid-template-columns:1fr 1fr; }.quick-summary,.criteria-grid > * { break-inside:avoid;background:white; }.original-text pre,.full-source pre,.raw-text { white-space:pre-wrap;font-size:9px;overflow:visible;background:white; }.detail-footnote { font-size:9px!important; } }
+@media print { .utility-bar,.topbar-actions,.front-tabs,.mobile-nav,.sidebar,.page-footer,.mr-context,.detail-mode-switch,.reading-switch { display:none!important; }.workspace { margin:0;padding:0;max-width:none; }.modal-backdrop { position:static!important;background:none!important;padding:0!important; }.detail-panel { max-width:none;width:100%;max-height:none;overflow:visible;border:0;border-radius:0;box-shadow:none; }.detail-body { padding:0; }.detail-header { display:none; }.detail-title { font-size:23px; }.criteria-grid { grid-template-columns:1fr 1fr; }.quick-summary,.criteria-grid > * { break-inside:avoid;background:white; }.original-text pre,.full-source pre,.raw-text { white-space:pre-wrap;font-size:9px;overflow:visible;background:white; }.detail-footnote { font-size:9px!important; } }
 
 /* CIE-10: selección de tema y una tarjeta por código clínico. */
 .code-topic-label { margin:26px 0 13px;font-size:17px;font-weight:700;letter-spacing:-.2px;color:#315f7d;line-height:1.5; }
@@ -878,9 +876,6 @@ body { background:var(--canvas); }
 #detail-modal .detail-title { color:#203b50; }
 #detail-modal .detail-code { color:var(--topic,#536875); }
 #detail-modal .source-meta { color:#526a7b;font-size:12px;line-height:1.75; }
-#detail-modal .ficha-initiative { border-color:color-mix(in srgb,var(--topic,#536875) 30%,white);background:#ffffff8c; }
-#detail-modal .ficha-initiative b { color:var(--topic,#536875); }
-#detail-modal .ficha-initiative span { color:#476275; }
 #detail-modal .detail-actions .btn.primary { background:var(--topic,#536875);border-color:var(--topic,#536875);color:white; }
 #detail-modal .detail-actions .btn.primary:hover { filter:brightness(.92); }
 #detail-modal .btn.ghost,#detail-modal .icon-btn { background:#ffffffc9;border-color:color-mix(in srgb,var(--topic,#536875) 30%,white);color:var(--topic,#536875); }
@@ -1032,9 +1027,8 @@ body { background:var(--canvas); }
 .feedback-card { margin-bottom:24px;border-left:4px solid #61b5e5; }
 .feedback-card h2 { font-size:21px; }
 .feedback-card a { font-weight:650;overflow-wrap:anywhere; }
-.feedback-inline { display:flex;flex-wrap:wrap;gap:4px 14px;margin:-8px 0 20px;font-size:12px;line-height:1.7; }
+.feedback-inline { display:flex;flex-wrap:wrap;gap:4px 14px;margin:16px 0 20px;font-size:12px;line-height:1.7; }
 .feedback-inline a { color:var(--topic,#536875);font-weight:650; }
-.feedback-inline span { color:#536c7e;font-size:11px;overflow-wrap:anywhere; }
 .footer-links > a { color:#5584a2;font-size:11px;text-decoration:none;line-height:1.6; }
 .footer-links > a:hover { text-decoration:underline; }
 @media(max-width:760px) { .footer-links { flex-wrap:wrap;gap:12px 18px; }.feedback-inline { flex-direction:column;gap:3px;font-size:12px; }.feedback-card h2 { font-size:20px; } }
@@ -1089,17 +1083,14 @@ body { background:var(--canvas); }
 @media(max-width:760px) { #detail-modal .reading-formula { padding:16px 12px;gap:9px; }#detail-modal .reading-table { padding:12px; } }
 @media print { #detail-modal .reading-field-heading { font-size:13px; }#detail-modal .reading-formula { font-size:12px;background:white;break-inside:avoid; }#detail-modal .reading-table { background:white; } }
 
-/* Acceso visible a la autoría y al respaldo documental. */
-.utility-link.credits-access { padding:8px 11px;min-height:36px;border:1px solid #b2d3e6;border-radius:8px;background:#e3f1fa;color:#12638e;font-weight:700; }
-.utility-link.credits-access .credits-label-short { display:none; }
+/* Accesos de consulta. */
+.workspace .utility-bar .utility-links { gap:4px 16px;flex-wrap:wrap; }
+.utility-bar .utility-link { min-height:38px; }
+#view-fuentes details.source-card > summary { cursor:pointer; font-weight:600; }
 .mr-new-badge { color:#356153;background:#e6f1eb;border-color:#c4dace; }
 .mr-history { margin-top:16px; }
 @media(max-width:760px) {
- .utility-bar > .utility-links { flex-wrap:wrap;gap:11px; }
- .utility-link.credits-access > span { display:inline; }
- .utility-link.credits-access .credits-label-full { display:none; }
- .utility-link.credits-access .credits-label-short { display:inline; }
- .utility-link.credits-access { font-size:11px;padding:7px 10px; }
+ .workspace .utility-bar .utility-links .utility-link { font-size:12px; }
 }
 
 /* Hospital sibling: applicability belongs beside the search and within the ficha. */
@@ -1170,4 +1161,28 @@ body { background:var(--canvas); }
 .edition-note { margin-top: 1rem; }
 @media (max-width: 450px) {
   .edition-strip { flex-wrap: wrap; }
+}
+
+/* El catálogo conserva la distinción entre complementarias y fichas de apoyo. */
+.front-tabs .supplement-count { display:flex;align-items:baseline;flex-wrap:wrap;gap:3px 6px; }
+.front-tabs #count-support { font-size:12px;font-weight:600;line-height:1.5; }
+#catalog-status .text-link { display:inline;padding:0;min-height:0;font:inherit;font-weight:700;text-decoration:underline; }
+#catalog-status .support-links { display:flex;flex-wrap:wrap;gap:0 16px;margin:0 15px 8px; }
+#catalog-status .source-link { min-height:34px;text-decoration:underline;font-size:12px; }
+
+#view-explorar #catalog-status:has(details) { padding:0; }
+#catalog-status details { width:100%; border:0; background:none; margin:0; }
+#catalog-status summary { color:inherit; line-height:1.45; padding:12px 15px; }
+#catalog-status details p { margin:0 15px 5px; }
+@media(min-width:761px) and (max-width:1010px) {
+ .front-tabs .supplement-count { flex-direction:column; align-items:flex-end; }
+}
+@media(max-width:760px) {
+ .front-tabs .tab-label-full { display:inline; }
+ .front-tabs .tab-label-short { display:none; }
+}
+
+@media(max-width:365px) {
+ #view-explorar .hospital-scope-filter:has(#service-filter) { grid-template-columns:minmax(0,1fr);gap:7px; }
+ #view-explorar .hospital-scope-filter:has(#service-filter) label { max-width:none; }
 }

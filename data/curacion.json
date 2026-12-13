@@ -65,7 +65,6 @@
         "03-02-1C"
       ],
       "designPage": 101,
-      "documentWarning": "El encabezado trata la resolución de anemia de 6 a menos de 24 meses. En las inclusiones y exclusiones se cita 03-01-2.0, correspondiente al tamizaje. Confirme el criterio de selección.",
       "sourceWarningPages": [
         1
       ]
@@ -451,7 +450,7 @@
         "Segundo Nivel",
         "Tercer Nivel"
       ],
-      "target": "Ficha individual 09-03-3.0. Meta institucional para 2028 del 40 %, con línea base del 36 %. Pendiente de conciliación documental.",
+      "target": "Meta institucional para 2028 del 40 %, con línea base del 36 %. El resultado por área de salud es informativo.",
       "calculation": "Mujeres de 40 a 74 años con mamografía en el bienio ÷ estimación poblacional DAE del grupo de edad × 100.",
       "sourceStatus": "individual_2027",
       "sourceLabel": "Ficha técnica incorporada al diseño 2027",
@@ -475,8 +474,10 @@
       "officialCodes": [
         "09-03-3.0"
       ],
-      "documentWarning": "La ficha individual 09-03-3.0 indica una meta institucional de 40 % para 2028 y una línea base de 36 %. El Diseño EPSS 2027 indica una meta en construcción. Confirme la meta aplicable con la Dirección Compra de Servicios de Salud antes de evaluar el cumplimiento.",
-      "designPage": 79
+      "designPage": 79,
+      "sourceWarningPages": [
+        1
+      ]
     },
     {
       "sourceMember": "10_ ATENCIONES_AGUJA_(V_1_0).pdf",
@@ -612,8 +613,7 @@
         "Una mediana ≤30 minutos no equivale al porcentaje de casos con TPA ≤30 minutos."
       ],
       "essentialNotes": [
-        "El título dice «Mediana de la demora del Tiempo Puerta Aguja de 30 minutos o menos»; la fórmula indica mediana de los casos con TPA sin repetir ese límite. No se añade un filtro ≤30 minutos por inferencia.",
-        "En Meta la ficha denomina la unidad «proporción», aunque el cálculo de la mediana es en minutos. Se conserva la diferencia sin cambiar la fuente."
+        "La fórmula de la ficha complementaria expresa la mediana en minutos."
       ],
       "target": "30 minutos o menos.",
       "levels": [
@@ -641,7 +641,9 @@
         "10-01-1.1"
       ],
       "designPage": 145,
-      "documentWarning": "La mediana del tiempo puerta-aguja tiene ficha individual. El inventario hospitalario del Diseño EPSS 2027 (pp. 145 y 146) no la enumera por separado. Confirme su uso para el período evaluado."
+      "sourceWarningPages": [
+        1
+      ]
     },
     {
       "sourceMember": "10_TPA_MEDIBLE_(V_1_0).pdf",
@@ -886,8 +888,7 @@
         "La ficha no enumera códigos CIE-10; no se agregan códigos por inferencia."
       ],
       "essentialNotes": [
-        "La línea base de la ficha individual 10-01-1.1 es 65 %.",
-        "Se conserva la diferencia de periodicidad entre el apartado Meta y el campo Periodicidad; debe confirmarse el calendario aplicable con el instrumento de evaluación."
+        "La línea base de la ficha individual 10-01-1.1 es 65 %."
       ],
       "target": "100 % de los casos elegibles con TPA ≤30 minutos.",
       "levels": [
@@ -917,7 +918,6 @@
         "10-01-1.0"
       ],
       "designPage": 149,
-      "documentWarning": "El Diseño EPSS 2027 (10-01-1.0) indica una línea base de 68 %. La ficha individual 10-01-1.1 indica 65 % y exige expresamente el registro de aguja en los casos del numerador y del denominador. Confirme la versión aplicable antes de comparar resultados.",
       "sourceWarningPages": [
         1,
         2
@@ -1086,7 +1086,6 @@
         "10-04-1.0"
       ],
       "designPage": 157,
-      "documentWarning": "En la meta se indica periodicidad anual y en el campo de periodicidad se indica bienal. Confirme el calendario con el instrumento de evaluación.",
       "sourceWarningPages": [
         1
       ]
@@ -1118,7 +1117,7 @@
       ],
       "essentialNotes": [
         "El programa debe ser una serie ordenada de actividades que, en conjunto, cumplan los criterios mínimos de homologación de la Dirección Compra de Servicios de Salud.",
-        "Línea base 20 %. La diferencia de periodicidad de la ficha debe confirmarse con el instrumento de evaluación."
+        "Línea base del 20 % en la ficha individual."
       ],
       "target": "100 % de los casos referidos atendidos en el programa.",
       "levels": [
@@ -1145,7 +1144,6 @@
         "10-05-1.0"
       ],
       "designPage": 145,
-      "documentWarning": "Existe una ficha individual 10-05-1.0. El inventario hospitalario del Diseño EPSS 2027 (pp. 145 y 146) no la enumera. Confirme su inclusión para el período evaluado con la Dirección Compra de Servicios de Salud.",
       "sourceWarningPages": [
         1
       ]
@@ -1541,7 +1539,6 @@
         "12-02-1.0"
       ],
       "designPage": 169,
-      "documentWarning": "La definición describe un promedio en días. La fórmula impresa multiplica el cociente por 100. Confirme el factor con la Dirección Compra de Servicios de Salud antes de calcular o comparar tiempos de espera.",
       "sourceWarningPages": [
         1
       ]
@@ -1592,7 +1589,6 @@
         "12-02-1.0"
       ],
       "designPage": 167,
-      "documentWarning": "La definición describe un promedio en días. La fórmula impresa multiplica el cociente por 100. Confirme el factor con la Dirección Compra de Servicios de Salud antes de calcular o comparar tiempos de espera.",
       "sourceWarningPages": [
         1
       ]
@@ -1643,7 +1639,6 @@
         "12-02-1.0"
       ],
       "designPage": 168,
-      "documentWarning": "La definición describe un promedio en días. La fórmula impresa multiplica el cociente por 100. Confirme el factor con la Dirección Compra de Servicios de Salud antes de calcular o comparar tiempos de espera.",
       "sourceWarningPages": [
         1
       ]
@@ -2006,7 +2001,7 @@
         "El tiempo de espera y el de permanencia miden etapas diferentes; no sustituir uno por otro."
       ],
       "essentialNotes": [
-        "Se presenta el diseño general como respaldo porque el archivo individual estaba vacío. Verifique también el Diseño EPSS 2027 antes de aplicar los anexos."
+        "El texto completo procede del diseño general, páginas 166 a 169."
       ],
       "target": "Proximidad ajustada ≤ 0 (verde).",
       "levels": [
@@ -2035,7 +2030,6 @@
         "12-01-1.0"
       ],
       "designPage": 160,
-      "documentWarning": "Los intervalos amarillo y rosado tienen desigualdades inconsistentes. Confirme los límites antes de clasificar resultados por color.",
       "sourceWarningPages": [
         167
       ]
@@ -2053,7 +2047,7 @@
         "Cupos por hora = cupos habilitados ÷ horas de médico especialista programadas. El cuerpo principal indica > 3,5 y el anexo 1 expresa 3,5 como meta deseable.",
         "Índice de productividad = (consultas realizadas ÷ horas utilizadas) ÷ (cupos programados ÷ horas programadas), con referencia de 0,97 a 1,03.",
         "Incluir recargos en el total de consultas; excluir recargos del total de cupos.",
-        "Razón de altas/citas nuevas = altas en especialidad ÷ citas nuevas asignadas. La ficha contiene una contradicción: el cuerpo principal indica ≥ 1 y el anexo 3 indica ≤ 1.",
+        "Razón de altas por cita nueva = altas en la especialidad ÷ citas nuevas asignadas.",
         "Calcular la proximidad por defecto o exceso según el precursor; sustituir valores negativos por cero y promediar las tres proximidades ajustadas."
       ],
       "timing": [
@@ -2065,8 +2059,10 @@
       "pitfalls": [
         "La calidad de la atención y las particularidades de cada especialidad deben considerarse antes de ajustar cupos o reducir atenciones previas al alta."
       ],
-      "essentialNotes": [],
-      "target": "Proximidad ajustada ≤ 0 (verde); revisar discrepancia de la razón altas/citas nuevas.",
+      "essentialNotes": [
+        "La página 4 consigna una razón de altas por cita nueva ≥ 1 y el anexo 3 (pág. 9), ≤ 1. El aplicativo no asigna cumplimiento a este componente."
+      ],
+      "target": "Proximidad ajustada menor o igual a cero (verde).",
       "levels": [
         "Segundo Nivel",
         "Tercer Nivel"
@@ -2083,7 +2079,7 @@
       "calculation": "Proximidad por defecto = (meta − logro promedio) ÷ meta; por exceso = (logro promedio − meta) ÷ meta. Índice = suma de las tres proximidades ajustadas ÷ 3.",
       "changes": [],
       "sourceLabel": "Ficha publicada · versión 1.0",
-      "successCriterion": "Proximidad ajustada ≤ 0 (verde); revisar discrepancia de la razón altas/citas nuevas.",
+      "successCriterion": "Proximidad ajustada menor o igual a cero (verde).",
       "sourceId": "doc-45dd2e4726f1c893",
       "sourceStatus": "published_download",
       "effectiveFrom": null,
@@ -2091,7 +2087,6 @@
         "12-02-1.0"
       ],
       "designPage": 163,
-      "documentWarning": "Para la razón de altas respecto a citas nuevas, la ficha indica ≥ 1 (p. 4) y el anexo 3 indica ≤ 1 (p. 9). Confirme qué criterio aplicar. Los intervalos amarillo y rosado tienen desigualdades inconsistentes. Confirme los límites antes de clasificar resultados por color.",
       "sourceWarningPages": [
         3,
         4,
@@ -2154,7 +2149,6 @@
         "12-03-1.0"
       ],
       "designPage": 173,
-      "documentWarning": "Los intervalos amarillo y rosado tienen desigualdades inconsistentes. Confirme los límites antes de clasificar resultados por color.",
       "sourceWarningPages": [
         4
       ]
@@ -2187,7 +2181,7 @@
         "Las desviaciones del IEAC requieren analizar complejidad, epidemiología, demografía, acceso, recursos y otras variables no incluidas en el modelo."
       ],
       "essentialNotes": [
-        "Se presenta el diseño general como respaldo porque el archivo individual estaba vacío. Verifique también el Diseño EPSS 2027 antes de aplicar los anexos."
+        "El texto completo procede del diseño general, páginas 200 a 203."
       ],
       "target": "Grupo 1: IEAC = 1 y ocupación de 85 % a 100 %; proximidad ajustada 0 (verde).",
       "levels": [
@@ -2216,7 +2210,6 @@
         "12-04-1.0"
       ],
       "designPage": 181,
-      "documentWarning": "Los intervalos amarillo y rosado tienen desigualdades inconsistentes. Confirme los límites antes de clasificar resultados por color.",
       "sourceWarningPages": [
         201
       ]
@@ -2269,7 +2262,7 @@
           "criteria": "La ficha excluye egresos con Z51.5 en cualquiera de los diagnósticos, principal o secundario. El registro debe corresponder a la atención clínica."
         }
       ],
-      "calculation": "IMHAR = muertes observadas ÷ muertes esperadas; calcular intervalo de confianza y proximidad del límite más cercano respecto a la norma. La ficha menciona norma IMHAR = 1 y, en Meta, compara con la tasa institucional; esa diferencia requiere aclaración metodológica.",
+      "calculation": "IMHAR = muertes observadas ÷ muertes esperadas. La fórmula usa 1 como referencia para el intervalo de confianza. El apartado de meta menciona la tasa institucional.",
       "changes": [],
       "sourceLabel": "Ficha publicada · versión 1.0",
       "successCriterion": "Categoría 3: mortalidad coincidente con la predicción del modelo; proximidad ajustada 0 (verde).",
@@ -2280,7 +2273,6 @@
         "12-05-1.0"
       ],
       "designPage": 184,
-      "documentWarning": "El IMHAR se compara con 1 en el cálculo y con la tasa institucional en la meta. La ficha menciona estancias observadas entre las variables de mortalidad. Los intervalos amarillo y rosado tienen desigualdades inconsistentes. Confirme los límites antes de clasificar resultados por color.",
       "sourceWarningPages": [
         3,
         4
@@ -2548,19 +2540,18 @@
         "Calcular las infecciones asociadas a la atención en salud por cada 100 egresos del establecimiento."
       ],
       "timing": [
-        "Evaluación semestral; numerador y denominador corresponden al mismo período."
+        "Medición semestral. El numerador y el denominador corresponden al mismo período."
       ],
       "recording": [
         "Fuente de información: Subárea de Vigilancia Epidemiológica (SAVE-DDSS). Presentación mediante reporte e informe."
       ],
       "pitfalls": [
-        "El numerador es el total de IAAS y el denominador es el total de egresos del mismo establecimiento y período.",
-        "La meta publicada se presenta como un valor de 7 y no incluye un signo de desigualdad; no se le añade ≤ ni < por interpretación."
+        "El numerador es el total de IAAS y el denominador es el total de egresos del mismo establecimiento y período."
       ],
       "essentialNotes": [
-        "El Diseño EPSS 2027 la clasifica como ficha de apoyo. La meta publicada es de 7 infecciones por cada 100 egresos. El PDF no precisa el comparador para determinar el cumplimiento."
+        "El Diseño EPSS 2027 la clasifica como ficha de apoyo (págs. 146 y 192)."
       ],
-      "target": "7 infecciones por cada 100 egresos. La ficha no especifica un signo de desigualdad.",
+      "target": "7 infecciones por cada 100 egresos.",
       "levels": [
         "Segundo Nivel",
         "Tercer Nivel"
@@ -2589,7 +2580,8 @@
       "officialCodes": [
         "15-04-1.0"
       ],
-      "designPage": 192
+      "designPage": 192,
+      "supportOnly": true
     },
     {
       "id": "09-03-2-4C",

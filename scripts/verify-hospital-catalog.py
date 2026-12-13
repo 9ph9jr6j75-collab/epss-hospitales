@@ -45,10 +45,16 @@ for identity, first, last in (('12-01-1.0', 166, 169), ('12-04-1.0', 200, 203)):
 archive = {item['id']: item for item in catalog['archivedItems']}
 assert archive['11-02-3.0']['fullTextTranscription'] is True
 assert archive['09-03-2.0']['replacedBy'] == '09-03-3.0'
+# La pestaña agrupa ambas clases, pero el recuento distingue la ficha de apoyo.
+for rows in (items.values(), curated['items']):
+    groups = Counter('support' if row.get('supportOnly') else row['kind'] for row in rows)
+    assert groups == {'evaluation': 19, 'complementary': 29, 'support': 1}, groups
+    assert [row['id'] for row in rows if row.get('supportOnly')] == ['15-04-1.0']
+assert items['15-04-1.0']['designPage'] == 192
 assert items['15-04-1.0']['kind'] == 'complementary'
 assert items['11-01-3.0']['sourcePage'] == 80
 assert items['11-02-4.0']['sourcePage'] == 82
 assert items['09-03-2-4C']['kind'] == 'complementary'
 config = json.loads((ROOT / 'dist/assets/config.json').read_text())
 assert config.get('analyticsMeasurementId') != 'G-ZF3D4DNPKB'
-print('Catálogo hospitalario verificado: 49 fichas, 19 de evaluación, 30 complementarias; fuentes, lectura íntegra y ámbitos comprobados.')
+print('Catálogo hospitalario verificado: 49 fichas, 19 de evaluación, 29 complementarias y 1 de apoyo. Fuentes, lectura íntegra y ámbitos comprobados.')

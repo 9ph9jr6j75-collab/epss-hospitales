@@ -47,6 +47,37 @@
   const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const localUrl = path => new URL(path,document.baseURI).href;
   const active = session => current === session && !shell.hidden;
+  // Solo se mantiene en memoria el último original verificado de esta edición.
+  // La conservación sin conexión sigue siendo una elección explícita del usuario.
+  let recentOriginal=null;
+  const expectedHashes=new Map();
+  function setCatalog(rows){
+    recentOriginal=null;expectedHashes.clear();
+    for(const row of rows){
+      const request=pdfRequest(row.file,document.baseURI);
+      if(request&&/^[a-f0-9]{64}$/.test(row.sha256))expectedHashes.set(request.url,row.sha256);
+    }
+  }
+  root.addEventListener('pagehide',()=>{recentOriginal=null;});
+  navigator.serviceWorker?.addEventListener('controllerchange',()=>{recentOriginal=null;});
+  async function originalBytes(session){
+    const url=session.request.url,expected=expectedHashes.get(url);
+    if(expected&&recentOriginal?.url===url&&recentOriginal.sha256===expected){
+      return recentOriginal.file.arrayBuffer();
+    }
+    const response=await fetch(url,{signal:session.abort.signal,credentials:'same-origin'});
+    if(!response.ok||response.redirected||/text\/html/i.test(response.headers?.get('Content-Type')||'')){
+      throw Error('No se pudo descargar el PDF.');
+    }
+    const bytes=await response.arrayBuffer();
+    if(expected&&active(session)){
+      if(!root.crypto?.subtle)throw Error('verification');
+      const hash=await root.crypto.subtle.digest('SHA-256',bytes);
+      const actual=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
+      if(actual!==expected)throw Error('verification');
+    }
+    return bytes;
+  }
   function status(text, error=false) { shell.querySelector('[data-doc-status]').textContent=text; shell.querySelector('[data-doc-status]').classList.toggle('is-error',error); }
   function ensureShell() {
     if (shell) return;
@@ -138,16 +169,18 @@
     shell.querySelector('[data-doc-action="close"]').focus();
     document.dispatchEvent(new CustomEvent('epss:document-open',{detail:{indicator:options.indicator || '',printMode:!!options.printMode}}));
     try {
-      const response=await fetch(request.url,{signal:session.abort.signal,credentials:'same-origin'});if(!response.ok)throw Error('No se pudo descargar el PDF.');
-      const bytes=await response.arrayBuffer();if(!active(session))return true;
-      // File keeps the original bytes. PDF.js receives a copy for worker transfer.
+      const bytes=await originalBytes(session);if(!active(session))return true;
+      // File toma una copia inmutable. El búfer restante se entrega a PDF.js.
       session.file=new File([bytes],safeFilename(session.endPage ? 'EPSS - Documento completo - '+session.title : session.title),{type:'application/pdf'});session.objectUrl=URL.createObjectURL(session.file);updateControls(session);
+      const sha256=expectedHashes.get(request.url);
+      recentOriginal=sha256&&bytes.byteLength<=24*1024*1024?
+        {url:request.url,sha256,file:session.file}:null;
       const pdfjs=await loadLibrary();if(!active(session))return true;
-      session.loadingTask=pdfjs.getDocument({data:new Uint8Array(bytes.slice(0)),standardFontDataUrl:localUrl('assets/pdfjs/'),wasmUrl:localUrl('assets/pdfjs/'),isEvalSupported:false});
+      session.loadingTask=pdfjs.getDocument({data:new Uint8Array(bytes),standardFontDataUrl:localUrl('assets/pdfjs/'),wasmUrl:localUrl('assets/pdfjs/'),isEvalSupported:false});
       session.pdf=await session.loadingTask.promise;if(!active(session))return true;
       session.page=Math.max(1,Math.min(session.pdf.numPages,request.page));requestRender(session);
     } catch(error) {
-      if(active(session)&&error.name!=='AbortError'){status(session.file?'No se pudo mostrar el PDF en este navegador. Puede compartir el archivo original y volver a la app.':'No se pudo cargar el PDF. Compruebe la conexión y vuelva a intentarlo. Puede volver a la app con el botón superior.',true);updateControls(session);}
+      if(active(session)&&error.name!=='AbortError'){status(error.message==='verification'?'No se pudo verificar el PDF de esta edición. Actualice la aplicación y vuelva a intentarlo.':session.file?'No se pudo mostrar el PDF en este navegador. Puede compartir el archivo original y volver a la app.':'No se pudo cargar el PDF. Compruebe la conexión y vuelva a intentarlo. Puede volver a la app con el botón superior.',true);updateControls(session);}
     }
     return true;
   }
@@ -205,5 +238,5 @@
     const title=anchor.getAttribute('data-document-title') || context?.querySelector('.detail-title,h2,h3')?.textContent?.trim() || anchor.textContent.trim().replace(/[↗→]/g,'').trim() || 'Documento EPSS';
     open(anchor.href,{title,context,opener:trigger,endPage:anchor.dataset.endPage,indicator:anchor.dataset.pdf || '',printMode});
   },true);
-  root.EPSSDocumentViewer={open,close,isOpen:()=>!!current,version:VERSION};
+  root.EPSSDocumentViewer={open,close,setCatalog,isOpen:()=>!!current,version:VERSION};
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -5,6 +5,29 @@
  .network-hint a{color:var(--ap-accent);font-weight:600;text-decoration:underline}
  .local-report[hidden],.network-hint[hidden]{display:none!important}
 }
+
+/* El panel se abre opaco y los controles táctiles conservan un área útil. */
+@media screen {
+ #detail-modal .detail-panel {animation:none}
+}
+@media screen and (max-width:1023px), screen and (pointer:coarse) {
+ .close-btn,#install-modal .close-btn,.favorite-btn,.topbar-actions .icon-btn,
+ .topbar .edition .icon-btn,.detail-actions .icon-btn,.mr-context .btn,
+ .code-result-header button,.edition-links .text-link,.edition-links .source-link,
+ #catalog-status .source-link,.search-suggestion button,.version-match button,
+ .empty-state button,.stats-choice summary,.stats-choice button,.detail-body .text-link,
+ .detail-body .source-link,.card-title-button,.reading-switch button,.ft-actions button,
+ #search-scopes button {
+   min-height:44px;min-width:44px;box-sizing:border-box
+ }
+ .close-btn,.favorite-btn,.topbar-actions .icon-btn,.detail-actions .icon-btn{flex-shrink:0}
+ .edition-links .text-link,.edition-links .source-link,#catalog-status .source-link,
+ .detail-body .source-link,.detail-body .text-link,.stats-choice summary{
+   display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere
+ }
+ #search-scopes {flex-wrap:wrap}
+ #search-scopes .version-match {white-space:normal;overflow-wrap:anywhere}
+}
 @media screen and (max-width:760px){
  .workspace .topbar{padding-block:10px;min-height:0;gap:8px}
  .workspace .topbar .regional-identity{gap:3px}

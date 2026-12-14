@@ -137,3 +137,22 @@
 @media print {
   #detail-modal :is(.ft-tools,.ft-refs,.ft-actions) { display:none!important; }
 }
+
+/* La barra muestra la posición en la ficha, no el avance de la lista de revisión. */
+#detail-modal .ft-progress {
+  position:absolute; inset:auto 0 -1px 0; height:3px; background:var(--ap-mark,var(--topic));
+  pointer-events:none; transform-origin:left center; transform:scaleX(0);
+}
+#detail-modal .ft-top {
+  flex:0 0 40px; height:40px; display:grid; place-items:center; margin-left:auto;
+  color:var(--ap-family,var(--topic)); background:transparent; border:1px solid currentColor;
+  border-radius:10px; padding:0; cursor:pointer;
+}
+#detail-modal .ft-top[hidden] { display:grid!important; visibility:hidden; }
+#detail-modal .ft-resume {
+  display:block; padding:8px 0; margin:0; min-height:44px; line-height:1.35;
+  font-size:1rem; text-align:left; color:var(--ap-family,var(--topic)); text-decoration:underline;
+}
+@media print {
+  #detail-modal :is(.ft-resume,.ft-progress,.ft-top) { display:none!important; }
+}

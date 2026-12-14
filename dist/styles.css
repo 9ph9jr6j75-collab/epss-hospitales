@@ -1186,3 +1186,57 @@ body { background:var(--canvas); }
  #view-explorar .hospital-scope-filter:has(#service-filter) { grid-template-columns:minmax(0,1fr);gap:7px; }
  #view-explorar .hospital-scope-filter:has(#service-filter) label { max-width:none; }
 }
+
+/* La impresión de la ficha sigue la vista elegida y el orden del documento. */
+@media print {
+ .skip-link, .network-hint, .local-report, .ft-end-progress, .ft-actions,
+ #detail-modal .detail-panel .detail-header button, #detail-modal .detail-panel :is(.ft-progress,.related-indicators,.original-text,.code-entry-foot,.feedback-inline,.detail-actions,.text-link,.ft-tools,.ft-refs,.full-source-original,svg) { display:none!important; }
+ #detail-modal .detail-panel, #detail-modal .detail-panel * {
+   background:transparent!important;color:#000!important;border-color:#aaa!important;
+   box-shadow:none!important;text-shadow:none!important;border-radius:0!important;
+   animation:none!important;transition:none!important;
+ }
+ #detail-modal .detail-panel { border:0; font:10pt/1.4 Arial, Helvetica, sans-serif; }
+ #detail-modal .detail-body .ficha-codes>.small-text { margin:3pt 0; }
+ #detail-modal .detail-body .ficha-codes .code-clarification { margin:4pt 0; padding:4pt 0; }
+ #detail-modal .detail-header { display:block;position:static;min-height:0; padding:0 0 5pt; margin-bottom:6pt; border-bottom:1pt solid #000!important;break-after:avoid; }
+ #detail-modal .detail-header::before { content:"EPSS  ·  DRIPSSHA     /     ";font-size:9pt;font-weight:bold; }
+ #detail-modal .detail-family { padding:0;border:0;display:inline;font-size:9pt; }
+ #detail-modal .detail-family::before { content:none; }
+ #detail-modal :is(.detail-badges,.detail-code,.source-meta,.small-text) { margin:3pt 0; font-size:9pt;line-height:1.35;break-after:avoid; }
+ #detail-modal :is(.pill,.status-badge) { font-size:8.5pt; padding:1pt 4pt; }
+ #detail-modal .detail-title { font-size:16pt;line-height:1.25;margin:5pt 0; padding:0;border:0; }
+ #detail-modal :is(h2,h3,h4,h5,h6,.eyebrow,.source-document-identity,.reading-table-headers,.reading-subheading,.source-page-heading) { break-after:avoid;break-inside:avoid; }
+ #detail-modal .detail-section, #detail-modal .quick-summary.detail-section { break-inside:auto; margin:8pt 0 0; padding:6pt 0 0; border:0; border-top:1pt solid #000!important; }
+ #detail-modal :is(.detail-section,.recording-requirements,.hospital-applicability-panel) h3 { font-size:12pt;line-height:1.3;margin:3pt 0 4pt; }
+ #detail-modal :is(.quick-block,.quick-calculation) h4 { font-size:10pt;line-height:1.3;margin:0 0 2pt; }
+ #detail-modal :is(.quick-block,.source-page,.reading-table) { margin:6pt 0; }
+ #detail-modal :is(.quick-population,.integrated-changes,.quick-meta,.quick-calculation,.recording-requirements,.hospital-applicability-panel,.notice,.recording-explanation,.metric-box) { margin:5pt 0;padding:5pt 7pt;break-inside:avoid; }
+ #detail-modal .quick-meta { gap:0; }
+ #detail-modal .quick-pitfalls { padding-top:5pt; }
+ #detail-modal .detail-body :is(p,li,.reading-equation,.reading-subheading,.quick-meta strong,.quick-meta span) { font-size:10pt; line-height:1.35; margin-top:2pt; margin-bottom:3pt; orphans:2; widows:2;overflow-wrap:anywhere; }
+ #detail-modal .detail-body :is(.source-meta,.source-document-identity,.detail-footnote,.quick-meta small) { font-size:8.5pt!important;line-height:1.35; }
+ #detail-modal .detail-body :is(.reading-field-heading,.reading-table-caption,.source-page-heading) { font-size:10pt; margin:0 0 3pt; padding:0;line-height:1.35; }
+ #detail-modal .reading-field { margin:4pt 0; padding-top:4pt; }
+ #detail-modal .reading-formula { margin:4pt 0; padding:5pt 7pt; font-size:10pt;line-height:1.4; }
+ #detail-modal .reading-numerator { padding-bottom:4pt; border-bottom:1pt solid #000!important; }
+ #detail-modal .reading-denominator { padding-top:4pt; }
+ #detail-modal :is(.reading-formula,.reading-equation,.reading-table-row,.table-scroll tr,.quick-block li,.detail-footnote) { break-inside:avoid; }
+ #detail-modal .quick-block li { padding-left:0;display:list-item;list-style:disc outside; margin-left:13pt; }
+ #detail-modal .quick-block li::before { content:none; }
+ #detail-modal .reading-table { border:0; padding:0; }
+ #detail-modal .reading-table-headers { gap:4pt; margin:3pt 0; }
+ #detail-modal .reading-table-headers span { border:0; font-size:8.5pt; padding:0; }
+ /* Las etiquetas acompañan a cada valor, incluso al cambiar de página. */
+ #detail-modal .reading-table .reading-table-row { display:flex;flex-wrap:wrap;gap:0; margin:0; padding:0; border:0; }
+ #detail-modal .reading-table-row>.reading-table-context { flex-basis:100%; }
+ #detail-modal .reading-table-cell { flex:1 1 18mm;padding:2pt 3pt;min-width:0;overflow-wrap:anywhere; }
+ #detail-modal .detail-body .reading-table-cell p { font-size:9pt; line-height:1.25; margin:1pt 0; }
+ #detail-modal .detail-body .reading-table-row .reading-table-context { font-size:8.5pt;line-height:1.25; margin:1pt 0; }
+ #detail-modal .detail-body .ficha-codes>.code-entry { padding:5pt 0;margin:0;border:0;border-top:1px solid #aaa; }
+ #detail-modal .detail-body .code-entry :is(.code-entry-head,.copy-code,.code-role,h3,p) { display:inline; margin:0 4pt 0 0; padding:0; border:0; font-size:9pt;line-height:1.4; }
+ #detail-modal .detail-body .code-entry p { display:block; }
+ #detail-modal .source-link::after { content:none; }
+ #detail-modal .source-layout-wrap { overflow:visible; }
+ #detail-modal .detail-footnote { padding-top:6pt; margin-top:9pt; border-top:1px solid #aaa;break-before:avoid; }
+}

@@ -19,7 +19,8 @@
   function canvasPlan(width, height, available, zoom, dpr) {
     const cssWidth = Math.max(160, available) * Math.max(.75,Math.min(3,zoom));
     const cssHeight = height * cssWidth / width;
-    const output = Math.min(Math.max(1,Math.min(2,dpr || 1)),Math.sqrt(MAX_PIXELS/(cssWidth*cssHeight)),8192/cssWidth,8192/cssHeight);
+    // Conserve suficiente definición al imprimir la página desde una pantalla estrecha.
+    const output = Math.min(Math.max(1,Math.min(2,dpr || 1),1280/cssWidth),Math.sqrt(MAX_PIXELS/(cssWidth*cssHeight)),8192/cssWidth,8192/cssHeight);
     return {cssWidth,cssHeight,scale:cssWidth/width,output,width:Math.max(1,Math.floor(cssWidth*output)),height:Math.max(1,Math.floor(cssHeight*output))};
   }
   function canShareFile(file, navigatorApi) {
@@ -51,7 +52,7 @@
     if (shell) return;
     shell = document.createElement('section'); shell.id='document-viewer'; shell.hidden=true;
     shell.setAttribute('role','dialog'); shell.setAttribute('aria-modal','true'); shell.setAttribute('aria-labelledby','document-viewer-title');
-    shell.innerHTML=`<div class="document-shell"><header class="document-header"><button type="button" class="document-back" data-doc-action="close">← Volver a la app</button><div><span class="document-eyebrow">PDF ORIGINAL</span><h2 id="document-viewer-title"></h2></div></header><nav class="document-toolbar" aria-label="Controles del PDF"><button type="button" data-doc-action="prev" aria-label="Página anterior">‹</button><label class="document-page-entry"><span>Página</span><input data-doc-page type="number" min="1" value="1" inputmode="numeric" aria-label="Ir a la página"><span data-doc-total>de …</span></label><button type="button" data-doc-action="next" aria-label="Página siguiente">›</button><span class="document-toolbar-separator"></span><button type="button" data-doc-action="zoom-out" aria-label="Reducir PDF">−</button><button type="button" data-doc-action="fit">Ajustar</button><button type="button" data-doc-action="zoom-in" aria-label="Ampliar PDF">+</button></nav><p class="document-status" data-doc-status role="status" aria-live="polite"></p><div class="document-viewport" data-doc-viewport tabindex="0" aria-label="Página del PDF"><canvas data-doc-canvas role="img" hidden></canvas></div><footer class="document-footer"><p data-doc-help></p><div class="document-file-actions"><button type="button" class="document-primary" data-doc-action="share">Compartir o imprimir</button><button type="button" data-doc-action="print">Abrir para imprimir</button><button type="button" data-doc-action="download">Descargar PDF</button><button type="button" data-doc-action="copy">Copiar enlace de la app</button></div></footer></div>`;
+    shell.innerHTML=`<div class="document-shell"><header class="document-header"><button type="button" class="document-back" data-doc-action="close">← Volver a la app</button><div><span class="document-eyebrow">PDF ORIGINAL</span><h2 id="document-viewer-title"></h2></div></header><nav class="document-toolbar" aria-label="Controles del PDF"><button type="button" data-doc-action="prev" aria-label="Página anterior">‹</button><label class="document-page-entry"><span>Página</span><input data-doc-page type="number" min="1" value="1" inputmode="numeric" aria-label="Ir a la página"><span data-doc-total>de …</span></label><button type="button" data-doc-action="next" aria-label="Página siguiente">›</button><span class="document-toolbar-separator"></span><button type="button" data-doc-action="zoom-out" aria-label="Reducir PDF">−</button><button type="button" data-doc-action="fit">Ajustar</button><button type="button" data-doc-action="zoom-in" aria-label="Ampliar PDF">+</button></nav><p class="document-status" data-doc-status role="status" aria-live="polite"></p><div class="document-viewport" data-doc-viewport tabindex="0" aria-label="Página del PDF"><canvas data-doc-canvas role="img" hidden></canvas></div><footer class="document-footer"><p data-doc-help></p><div class="document-file-actions"><button type="button" class="document-primary" data-doc-action="share">Compartir o imprimir</button><button type="button" data-doc-action="page-print">Imprimir página</button><button type="button" data-doc-action="print" title="Abrir PDF completo en otra pestaña">PDF completo</button><button type="button" data-doc-action="download" aria-label="Descargar PDF completo">Descargar</button><button type="button" data-doc-action="copy">Copiar enlace de la app</button></div></footer></div>`;
     document.body.append(shell);
     shell.addEventListener('click',event=>{const control=event.target.closest('[data-doc-action]');if(control){event.preventDefault();event.stopPropagation();action(control.dataset.docAction);}});
     const pageInput=shell.querySelector('[data-doc-page]');
@@ -70,9 +71,14 @@
     const share=shell.querySelector('[data-doc-action="share"]');share.disabled=!canShareFile(session.file,navigator);share.hidden=!!session.file && !canShareFile(session.file,navigator);
     for (const name of ['download','print']) {const control=shell.querySelector(`[data-doc-action="${name}"]`);control.hidden=isIOS();control.disabled=!session.file;}
     shell.querySelector('[data-doc-action="copy"]').hidden=!(isIOS() && session.file && !canShareFile(session.file,navigator));
-    shell.querySelector('[data-doc-help]').textContent=isIOS()
+    const single=shell.querySelector('[data-doc-action="page-print"]');
+    single.hidden=isIOS()||typeof root.print!=='function';single.disabled=!shell.hasAttribute('data-page-ready');
+    single.textContent=count?'Imprimir pág. '+session.page:'Imprimir página';
+    const range=session.endPage>=session.request.page && session.endPage<=count
+      ? (session.endPage===session.request.page?'Ficha en la página '+session.request.page:'Ficha en las páginas '+session.request.page+' a '+session.endPage)+'. ' : '';
+    shell.querySelector('[data-doc-help]').textContent=range+(isIOS()
       ? session.file && !canShareFile(session.file,navigator) ? 'Este dispositivo no permite compartir archivos desde esta app. Copie el enlace, ábralo en Safari y consulte allí las opciones de compartir o imprimir.' : 'Para imprimir en iPhone o iPad: pulse Compartir o imprimir y elija Imprimir en el menú de iOS. También puede guardar el PDF en Archivos.'
-      : 'Comparta o descargue el PDF original. Abrir para imprimir lo muestra en otra pestaña, conservando esta app.';
+      : 'Para imprimir varias páginas, abra el PDF completo y elija el intervalo.');
   }
   function loadLibrary() {
     if (!modulePromise) {
@@ -85,7 +91,7 @@
     if (!active(session) || !session.pdf) return;
     const generation=++session.renderGeneration;
     session.renderTask?.cancel();
-    updateControls(session); status('Preparando página '+session.page+'…');
+    shell.removeAttribute('data-page-ready');updateControls(session); status('Preparando página '+session.page+'…');
     session.queue=session.queue.catch(()=>{}).then(async()=>{
       if(!active(session)||generation!==session.renderGeneration)return;
       const pageNumber=session.page,zoom=session.zoom,page=await session.pdf.getPage(pageNumber);
@@ -99,6 +105,7 @@
       session.renderTask=task;
       try {await task.promise;} catch(error) {if(error.name!=='RenderingCancelledException')throw error;}
       if(!active(session)||generation!==session.renderGeneration)return;
+      shell.setAttribute('data-page-ready','');updateControls(session);
       session.renderTask=null;holder.scrollTop=0;holder.scrollLeft=0;status('Página '+pageNumber+' de '+session.pdf.numPages+'. PDF original.');
     }).catch(error=>{if(active(session)&&generation===session.renderGeneration)status('No se pudo mostrar esta página. Puede compartir el PDF original o volver a la app.',true);});
   }
@@ -121,7 +128,7 @@
     ensureShell();
     if(current)close(false);
     const session={request,title:options.title || 'Documento EPSS',page:request.page,zoom:1,file:null,pdf:null,loadingTask:null,renderTask:null,renderGeneration:0,queue:Promise.resolve(),abort:new AbortController(),opener:options.opener || document.activeElement,historyToken:'epss-pdf-'+Date.now()+'-'+Math.random().toString(36).slice(2)};
-    current=session;shell.hidden=false;document.body.classList.add('document-open');
+    session.endPage=Number(options.endPage);shell.removeAttribute('data-page-ready');current=session;shell.hidden=false;document.body.classList.add('document-open');
     const context=options.context || session.opener?.closest?.('.detail-panel,article');
     if(context){const style=getComputedStyle(context);shell.style.setProperty('--document-topic',style.getPropertyValue('--topic').trim() || '#186b98');shell.style.setProperty('--document-tint',style.getPropertyValue('--topic-tint').trim() || '#e6f3fb');}
     else{shell.style.removeProperty('--document-topic');shell.style.removeProperty('--document-tint');}
@@ -134,7 +141,7 @@
       const response=await fetch(request.url,{signal:session.abort.signal,credentials:'same-origin'});if(!response.ok)throw Error('No se pudo descargar el PDF.');
       const bytes=await response.arrayBuffer();if(!active(session))return true;
       // File keeps the original bytes. PDF.js receives a copy for worker transfer.
-      session.file=new File([bytes],safeFilename(session.title),{type:'application/pdf'});session.objectUrl=URL.createObjectURL(session.file);updateControls(session);
+      session.file=new File([bytes],safeFilename(session.endPage ? 'EPSS - Documento completo - '+session.title : session.title),{type:'application/pdf'});session.objectUrl=URL.createObjectURL(session.file);updateControls(session);
       const pdfjs=await loadLibrary();if(!active(session))return true;
       session.loadingTask=pdfjs.getDocument({data:new Uint8Array(bytes.slice(0)),standardFontDataUrl:localUrl('assets/pdfjs/'),wasmUrl:localUrl('assets/pdfjs/'),isEvalSupported:false});
       session.pdf=await session.loadingTask.promise;if(!active(session))return true;
@@ -167,7 +174,14 @@
     }
     if(isIOS())return;
     if(name==='download'&&session.file){const anchor=document.createElement('a');anchor.href=session.objectUrl;anchor.download=session.file.name;anchor.hidden=true;document.body.append(anchor);anchor.click();anchor.remove();return;}
-    if(name==='print'&&session.file){root.open(session.request.url,'_blank','noopener');}
+    if(name==='page-print'&&shell.hasAttribute('data-page-ready')){
+      try{root.print();}catch{status('Puede abrir el PDF completo y seleccionar la página '+session.page+' en el menú de impresión.',true);}
+      return;
+    }
+    if(name==='print'&&session.file){
+      const page=session.page>1?'#page='+session.page:'';
+      root.open(session.request.url+page,'_blank','noopener');
+    }
   }
   root.addEventListener('popstate',()=>{if(current && history.state?.epssDocumentViewer!==current.historyToken)close(false);});
   document.addEventListener('keydown',event=>{
@@ -189,7 +203,7 @@
     const request=anchor && pdfRequest(anchor.href,document.baseURI);if(!request)return;
     event.preventDefault();event.stopImmediatePropagation();
     const title=anchor.getAttribute('data-document-title') || context?.querySelector('.detail-title,h2,h3')?.textContent?.trim() || anchor.textContent.trim().replace(/[↗→]/g,'').trim() || 'Documento EPSS';
-    open(anchor.href,{title,context,opener:trigger,indicator:anchor.dataset.pdf || '',printMode});
+    open(anchor.href,{title,context,opener:trigger,endPage:anchor.dataset.endPage,indicator:anchor.dataset.pdf || '',printMode});
   },true);
   root.EPSSDocumentViewer={open,close,isOpen:()=>!!current,version:VERSION};
 })(typeof window !== 'undefined' ? window : globalThis);

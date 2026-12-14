@@ -1,7 +1,7 @@
 'use strict';
-const CACHE='epss-hospitales-dripssha-20261214-r1';
+const CACHE='epss-hospitales-dripssha-20261214-r2';
 const VIEWER_MANIFEST='assets/pdfjs/asset-manifest.json';
-const CORE=['mobile.css','theme.css','theme.css?v=20261214-r1','theme.js','local-documents.js','local-documents.js?v=20261214-r1','ficha-tools.css','ficha-tools.css?v=20261214-r1','search-enhancements.css','ficha-tools.js','ficha-tools.js?v=20261214-r1','./','index.html','styles.css','full-reader.js','document-viewer.js','document-viewer.css','app-v2.js','manifest.webmanifest','assets/icon.svg','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/social-preview.png','assets/catalogo.json?v=20261214-r1','assets/config.json','styles.css?v=20261214-r1','app-v2.js?v=20261214-r1',VIEWER_MANIFEST];
+const CORE=['mobile.css','mobile.css?v=20261214-r2','theme.css','theme.css?v=20261214-r2','theme.js','theme.js?v=20261214-r2','local-documents.js','local-documents.js?v=20261214-r2','ficha-tools.css','ficha-tools.css?v=20261214-r2','search-enhancements.css','search-enhancements.css?v=20261214-r2','ficha-tools.js','ficha-tools.js?v=20261214-r2','./','index.html','styles.css','full-reader.js','full-reader.js?v=20261214-r2','document-viewer.js','document-viewer.js?v=20261214-r2','document-viewer.css','document-viewer.css?v=20261214-r2','app-v2.js','manifest.webmanifest','assets/icon.svg','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/social-preview.png','assets/catalogo.json?v=20261214-r2','assets/config.json','styles.css?v=20261214-r2','app-v2.js?v=20261214-r2',VIEWER_MANIFEST];
 const BASE=new URL('./',self.location.href);
 const shell=new Set(CORE.map(name=>new URL(name,BASE).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -15,27 +15,32 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
    if(file&&(file.redirected||/text\/html/i.test(file.headers?.get('Content-Type')||'')))throw Error('Recurso no disponible.');
   }
   const home=await cache.match('./');
-  if(home&&!(await home.text()).includes('app-v2.js?v=20261214-r1'))throw Error('La portada pertenece a otra entrega.');
-  const catalog=await cache.match('assets/catalogo.json?v=20261214-r1');
+  if(home&&!(await home.text()).includes('app-v2.js?v=20261214-r2'))throw Error('La portada pertenece a otra entrega.');
+  const catalog=await cache.match('assets/catalogo.json?v=20261214-r2');
   if(catalog&&!(await catalog.json()).documents?.length)throw Error('Catálogo incompleto.');
-  const code=await cache.match('app-v2.js?v=20261214-r1');
-  if(code&&!(await code.text()).includes('assets/catalogo.json?v=20261214-r1'))throw Error('Catálogo y aplicación de distintas entregas.');
+  const code=await cache.match('app-v2.js?v=20261214-r2');
+  if(code&&!(await code.text()).includes('assets/catalogo.json?v=20261214-r2'))throw Error('Catálogo y aplicación de distintas entregas.');
  }catch(error){await caches.delete(CACHE);throw error;}
  await self.skipWaiting();
 })()));
 // Una actualización de la interfaz no debe borrar los documentos que siguen vigentes.
 async function transfer(old,current) {
  const previous=await old.match('assets/catalogo.json',{ignoreSearch:true});
- const next=await current.match('assets/catalogo.json?v=20261214-r1');
+ const next=await current.match('assets/catalogo.json?v=20261214-r2');
  if(!previous||!next)return;
  const known=new Map((await previous.json()).documents.map(d=>[d.file,d.sha256]));
  for(const d of (await next.json()).documents) {
   if(!d.sha256||known.get(d.file)!==d.sha256)continue;
   const file=await old.match(d.file);
   if(!file?.ok)continue;
-  const bytes=await file.clone().arrayBuffer();
+  const bytes=await file.arrayBuffer();
   const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
-  if(digest===d.sha256)await current.put(d.file,file);
+  if(digest!==d.sha256)continue;
+  // Las copias anteriores pueden carecer de marcador de verificación o de tamaño.
+  const headers=new Headers({'Content-Type':'application/pdf','Content-Length':String(bytes.byteLength),'X-Verified-SHA256':digest});
+  const savedAt=file.headers.get('X-Saved-At');
+  if(savedAt)headers.set('X-Saved-At',savedAt);
+  await current.put(d.file,new Response(bytes,{headers}));
  }
  const manifest=await old.match(VIEWER_MANIFEST);
  if(!manifest)return;
@@ -101,7 +106,10 @@ async function download(file,notify){
   reset();
   const result=await fetch(file,{cache:'no-cache',signal:controller.signal});
   if(result.status!==200||result.redirected||/text\/html/i.test(result.headers.get('Content-Type')||'')){
-   controller.abort();throw Error('Respuesta inesperada.');
+   controller.abort();
+   throw Error(result.status===404?'No se encontró el archivo en el servidor.':
+     result.status===403?'El servidor no permite obtener el archivo.':
+     'El servidor no entregó el archivo solicitado.');
   }
   const reader=result.body?.getReader();
   if(!reader)return result;
@@ -136,7 +144,7 @@ self.addEventListener('message',event=>{
    const files=[...new Set(event.data.files||[])];
    if(!files.length||files.some(file=>!/^assets\/[a-zA-Z0-9/_-]+\.pdf$/.test(file)))throw Error('Lista de documentos no válida.');
    const cache=await caches.open(CACHE);
-   const catalog=await cache.match('assets/catalogo.json?v=20261214-r1');
+   const catalog=await cache.match('assets/catalogo.json?v=20261214-r2');
    if(!catalog&&event.data.edition)throw Error('Catálogo no disponible.');
    const hashes=new Map(catalog?(await catalog.json()).documents.map(d=>[d.file,d.sha256]):[]);
    if(catalog&&files.some(file=>!hashes.get(file)))throw Error('Documento no incluido en el catálogo.');
@@ -180,7 +188,11 @@ self.addEventListener('message',event=>{
    }
    send({ok:true,count});
   }catch(error){
-   const reason=error.name==='QuotaExceededError'?'Falta espacio en el dispositivo.':error.name==='AbortError'?'La descarga dejó de recibir datos.':'No se completó el guardado. Compruebe la conexión y el espacio disponible.';
+   const reason=error.name==='QuotaExceededError'?'Falta espacio en el dispositivo.':
+     error.name==='AbortError'?'La descarga dejó de recibir datos.':
+     error.name==='SecurityError'?'El navegador no permite guardar documentos en este sitio.':
+     error.name==='TypeError'?'No se pudo completar la transferencia. Compruebe la conexión.':
+     error instanceof Error&&error.name==='Error'&&error.message?error.message:'No se completó el guardado.';
    send({ok:false,error:reason+' Vuelva a pulsar Guardar para continuar con los archivos que falten.'});
   }finally{savingDocuments=false;}
  })());

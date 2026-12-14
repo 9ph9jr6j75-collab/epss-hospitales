@@ -9,7 +9,7 @@
  const banner=document.createElement('div');
  banner.className='network-hint';banner.hidden=true;banner.setAttribute('role','status');
  document.querySelector('main')?.prepend(banner);
- const key='epss-hospitales-dripssha-20261214-r1';
+ const key='epss-hospitales-dripssha-20261214-r2';
  const here=new URL('./',document.baseURI);
  const stamp=date=>new Intl.DateTimeFormat('es-CR',{dateStyle:'short',timeStyle:'short',hour12:false,timeZone:'America/Costa_Rica'}).format(date);
  const detail=document.getElementById('detail-body');
@@ -71,9 +71,10 @@
          reset();
          if(data.stage==='viewer'){msg.textContent='Preparando el visor de PDF…';return;}
          if(data.stage==='transfer'){
-           const part=data.part==='viewer'?'Componente del visor':'PDF';
-           const amount=data.bytes?' ('+Math.ceil(data.bytes/1024)+' KiB)':'';
-           msg.textContent=part+' '+data.index+' de '+data.total+amount+'…';return;
+           const progress=data.part==='viewer'?'Preparando el visor para consultar sin conexión…':
+             'Guardando el documento '+data.index+' de '+data.total+'…';
+           if(msg.textContent!==progress)msg.textContent=progress;
+           return;
          }
          if(data.progress){msg.textContent='Documentos verificados: '+data.progress+' de '+data.total+'…';return;}
          data.ok?resolve(data):reject(Error(data.error));
@@ -105,7 +106,7 @@
      manifest??=await (await cache.match('assets/pdfjs/asset-manifest.json')).json();
      const ready=manifest.files.every(downloaded);
      if(!files){
-       const catalog=await (await cache.match('assets/catalogo.json?v=20261214-r1')).json();
+       const catalog=await (await cache.match('assets/catalogo.json?v=20261214-r2')).json();
        files=[...new Set(catalog.documents.map(d=>d.file))];
      }
      const saved=files.filter(downloaded);
@@ -122,8 +123,18 @@
      }
      // No abrir decenas de archivos en cada navegación solo para calcular la fecha.
      if(location.hash==='#fuentes'||!document.getElementById('view-fuentes')?.classList.contains('hidden')){
-       const dates=(await Promise.all(saved.map(async file=>Number((await cache.match(file))?.headers.get('X-Saved-At')||0)))).filter(Boolean);
-       if(token===checkId&&dates.length)report.textContent+=' Última descarga el '+stamp(Math.max(...dates))+'.';
+       let total=0,latest=0,known=0;
+       for(const file of saved){
+         if(token!==checkId)return;
+         const headers=(await cache.match(file))?.headers;
+         const size=Number(headers?.get('Content-Length'));
+         const when=Number(headers?.get('X-Saved-At'));
+         if(size>0){total+=size;known++;}
+         if(when>latest&&Number.isFinite(new Date(when).getTime()))latest=when;
+       }
+       if(token!==checkId)return;
+       if(known&&known===saved.length)report.textContent+=' Tamaño de los PDF guardados: '+(total/1000000).toLocaleString('es-CR',{maximumFractionDigits:2})+' MB.';
+       if(latest)report.textContent+=' Última descarga el '+stamp(latest)+'.';
      }
    }catch{if(token===checkId){report.hidden=false;report.textContent='No se pudo verificar el contenido guardado en este navegador.';}}
  }

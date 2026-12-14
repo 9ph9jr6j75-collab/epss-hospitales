@@ -65,7 +65,7 @@ async function fetch(file,{signal}){
   }
  },{highWaterMark:0}));
 }
-vm.runInNewContext(root,{...clock,self:{location:{href:base+'sw.js'},addEventListener(type,fn){handlers[type]=fn;}},
+const transfer=vm.runInNewContext(root+'\n;transfer',{...clock,self:{location:{href:base+'sw.js'},addEventListener(type,fn){handlers[type]=fn;}},
  caches,fetch,URL,Response,Headers,Blob,AbortController,crypto:webcrypto});
 let requests=0,closed=0;
 class MessageChannel{
@@ -106,6 +106,7 @@ async function test(){
  assert.ok(now>180000);
  assert.equal(btn.disabled,false);
  assert.match(status.textContent,/continuar/);
+ assert.match(status.textContent,/no corresponde a la edición actual/,'El aviso distingue un archivo alterado de un problema de conexión');
  assert.equal(stored.get(docs[0].file).headers.get('X-Verified-SHA256'),docs[0].sha256);
  assert.equal(stored.has(docs[1].file),false,'Nunca se guarda una respuesta con la huella errónea');
  await ui.cacheDocuments();
@@ -117,6 +118,23 @@ async function test(){
  assert.deepEqual(calls,[...viewer,docs[0].file,...Array(3).fill(docs[1].file)],'Reanudar no vuelve a transferir los archivos verificados');
  assert.equal(closed,3);
  assert.equal(timers.size,0);
- console.log('Guardado verificado: red lenta, interrupción, huellas, reanudación y exclusión entre pestañas.');
+ const legacyCache={
+   match:async name=>{
+    if(name==='assets/catalogo.json')return Response.json({documents:docs});
+    if(name===docs[0].file)return new Response('primero',{headers:{'X-Saved-At':'1234'}});
+    if(name===docs[1].file)return new Response('alterado',{headers:{'X-Verified-SHA256':docs[1].sha256}});
+   }
+ };
+ stored.delete(docs[0].file);stored.delete(docs[1].file);
+ await transfer(legacyCache,cache);
+ const migrated=stored.get(docs[0].file);
+ assert.equal(migrated.headers.get('X-Saved-At'),'1234');
+ assert.equal(migrated.headers.get('Content-Length'),'7');
+ assert.equal(migrated.headers.get('X-Verified-SHA256'),docs[0].sha256);
+ assert.ok(!stored.has(docs[1].file),'No se hereda una copia corrupta aunque la cabecera afirme lo contrario');
+ const before=calls.length;
+ await window.EPSSOffline.saveAll([docs[0].file]);
+ assert.equal(calls.length,before,'Una copia migrada y verificada no requiere otra descarga');
+ console.log('Guardado verificado: red lenta, interrupción, huellas, reanudación y exclusión entre pestañas y migración verificada.');
 }
 test().catch(error=>{console.error(error);process.exitCode=1;});

@@ -170,7 +170,9 @@ const suggestionWords=new Map();
 function suggestion(q,forCodes=false){
   if(q.id||q.cie||q.terms.length!==1||!/^[a-z]{5,28}$/.test(norm(q.raw)))return '';
   if(!suggestionWords.size){
-    for(const text of [...all.flatMap(i=>[i.title,i.category]),...codeEntries.map(e=>e.label)]){
+    // Solo términos del catálogo. Conservamos la búsqueda literal y sugerimos al no hallar resultados.
+    for(const text of [...all.flatMap(i=>[i.title,i.category,...(i.serviceTags||[])]),...codeEntries.map(e=>e.label),
+      'diabetes hipertensión mamografía nefropatía dislipidemia insuficiencia obesidad neumonía asma infección']){
       for(const term of (text||'').match(/[a-záéíóúüñ]{5,}/gi)||[]){
         suggestionWords.set(norm(term),term.toLowerCase());
       }
@@ -343,7 +345,7 @@ function renderMatches(q){
       }
     }
   }
-  if(!pool.length&&q.raw)extra+=suggestion(q);
+  if(q.raw&&!sections.some(section=>section.list.length)&&!extra)extra+=suggestion(q);
   if(filters&&pool.length!==entries.length){
     extra+='<button type="button" class="scope-reset" data-relax>Quitar filtros y conservar la búsqueda</button>';
   }
@@ -354,12 +356,17 @@ function renderMatches(q){
     (HOSPITAL_APP?familySort(a.categoryId,b.categoryId):a.categoryId.localeCompare(b.categoryId))||
       (officialCodes(a)[0]||a.title).localeCompare(officialCodes(b)[0]||b.title,'es',{numeric:true});
   results.sort((a,b)=>a.rank-b.rank||sortBy(a.item,b.item));
-  return {list:results.map(entry=>entry.item),others:sections.filter(s=>s.view!==activeView&&s.list.length)};
+  return {list:results.map(entry=>entry.item),others:sections.filter(s=>s.view!==activeView&&s.list.length),filtered:!!filters};
 }
-function emptyResults(others){
+function emptyResults(others,q,filtered){
   const jump=others.map(s=>'<button type="button" class="btn ghost" data-result-view="'+s.view+'">Ver '+s.list.length+' en '+s.label+'</button>').join(' ');
-  return '<div class="empty-state"><h2>Sin coincidencias en esta sección</h2><p>'+
-    (jump?'Hay resultados en otras secciones. Se conservará su consulta.':'Revise el código o pruebe con otro término. También puede quitar los filtros.')+
+  const title=jump?'Sin coincidencias en esta sección':filtered?'Sin coincidencias con estos filtros':'Sin coincidencias en las fichas hospitalarias';
+  const hint=jump?'Hay resultados en otras secciones. Se conservará su consulta.':
+    filtered?'Quite los filtros o pruebe con otro término.':
+    q.terms.length===1&&q.terms[0]==='dm2'&&!q.id&&!q.cie?
+      'Para consultar los indicadores de diabetes tipo 2 del primer nivel, abra EPSS Áreas de Salud.':
+      'Revise el código o pruebe con otro término.';
+  return '<div class="empty-state"><h2>'+title+'</h2><p>'+hint+
     '</p>'+jump+' <button type="button" class="btn ghost" data-reset>Limpiar búsqueda y filtros</button></div>';
 }
 function jumpSection(next) {
@@ -586,13 +593,13 @@ function renderCatalog(){
  $('#catalog-intro').textContent=isComp?'Consulte las fichas complementarias y la ficha de apoyo.':'Encuentre qué se evalúa, a qué hospitales aplica y cómo debe quedar registrado.';
  renderScope(isComp);
  const q=parseQuery($('#search').value);
- const {list:result,others}=renderMatches(q);
+ const {list:result,others,filtered}=renderMatches(q);
 
  $('#results-heading').textContent=isComp?'Fichas por tema':'Fichas de evaluación';
  const level=activeHospital==='second'?'Segundo nivel':activeHospital==='third'?'Tercer nivel':'';
  const count=isComp?supplementalTotals(result).label:result.length+(result.length===1?' indicador':' indicadores');
  $('#result-count').textContent=`${count}${activeTopic!=='all'?' · '+categories[activeTopic]:''}${level?' · '+level:''}${$('#service-filter')?.value?' · '+$('#service-filter').value:''}`;
- $('#cards').innerHTML=result.length?result.map(item=>card(item,q)).join(''):emptyResults(others);
+ $('#cards').innerHTML=result.length?result.map(item=>card(item,q)).join(''):emptyResults(others,q,filtered);
  highlightTerms('#cards .ficha-card h3,#cards .ficha-card > p',q);
  usage.refresh();
  $$('[data-topic]').forEach(b=>b.classList.toggle('active',b.dataset.topic===activeTopic));
@@ -935,5 +942,5 @@ window.addEventListener('hashchange',useHash);window.addEventListener('beforeins
 if(installDisplayMode?.addEventListener)installDisplayMode.addEventListener('change',syncInstallState);else installDisplayMode?.addListener?.(syncInstallState);
 window.addEventListener('pageshow',syncInstallState);document.addEventListener('visibilitychange',syncInstallState);syncInstallState();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#install-modal').classList.contains('hidden'))closeInstall();else if(activeId)closeDetail();}if(e.key==='/'&&!e.target.matches('input,textarea,select')&&!document.body.classList.contains('modal-open')){e.preventDefault();if(!isCatalog())setView('evaluacion');$('#search').focus();}if(e.key==='Tab'&&document.body.classList.contains('modal-open')){const modal=!$('#install-modal').classList.contains('hidden')?$('#install-modal'):$('#detail-modal'),n=[...modal.querySelectorAll('button,a[href],input,select,summary,[tabindex="0"]')].filter(el=>!el.hidden&&!el.disabled&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');if(!n.length)return;if(!modal.contains(document.activeElement)){e.preventDefault();n[0].focus();return;}if(e.shiftKey&&document.activeElement===n[0]){e.preventDefault();n.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===n.at(-1)){e.preventDefault();n[0].focus();}}});
-async function init(){fillIcons();try{const response=await fetch('assets/catalogo.json?v=20261214-r1',{cache:'no-cache'});if(!response.ok)throw Error('No se pudo cargar el catálogo.');const c=await response.json();all=c.items;archived=c.archivedItems||[];categories=c.categories;documents=c.documents;docById=new Map(documents.map(d=>[d.id,d]));favorites=new Set([...favorites].map(resolveItem).filter(Boolean).map(x=>x.id));recent=recent.map(resolveItem).filter(Boolean).map(x=>x.id);codeEntries=all.flatMap(item=>(item.cie10||[]).map(e=>({...e,itemId:item.id,itemCode:item.code||'',itemTitle:item.title,categoryId:item.categoryId})));initTotals();enableSearch();renderTopics();renderFavorites();renderCodes();renderChanges();renderSources();useHash();offline();analytics();}catch(e){$('#cards').innerHTML=`<div class="empty-state"><h2>No se pudo abrir el catálogo</h2><p>Revise la conexión y vuelva a intentarlo. Los archivos guardados se conservan.</p><button class="btn" id="retry-catalog" type="button">Reintentar</button></div>`;$('#retry-catalog')?.addEventListener('click',()=>location.reload());$('#catalog-status').innerHTML=`${svg('info')}<div>El contenido no está disponible en esta sesión. Vuelva a cargar la app.</div>`;}}
+async function init(){fillIcons();try{const response=await fetch('assets/catalogo.json?v=20261214-r2',{cache:'no-cache'});if(!response.ok)throw Error('No se pudo cargar el catálogo.');const c=await response.json();all=c.items;archived=c.archivedItems||[];categories=c.categories;documents=c.documents;window.EPSSDocumentViewer?.setCatalog?.(documents);docById=new Map(documents.map(d=>[d.id,d]));favorites=new Set([...favorites].map(resolveItem).filter(Boolean).map(x=>x.id));recent=recent.map(resolveItem).filter(Boolean).map(x=>x.id);codeEntries=all.flatMap(item=>(item.cie10||[]).map(e=>({...e,itemId:item.id,itemCode:item.code||'',itemTitle:item.title,categoryId:item.categoryId})));initTotals();enableSearch();renderTopics();renderFavorites();renderCodes();renderChanges();renderSources();useHash();offline();analytics();}catch(e){$('#cards').innerHTML=`<div class="empty-state"><h2>No se pudo abrir el catálogo</h2><p>Revise la conexión y vuelva a intentarlo. Los archivos guardados se conservan.</p><button class="btn" id="retry-catalog" type="button">Reintentar</button></div>`;$('#retry-catalog')?.addEventListener('click',()=>location.reload());$('#catalog-status').innerHTML=`${svg('info')}<div>El contenido no está disponible en esta sesión. Vuelva a cargar la app.</div>`;}}
 init();

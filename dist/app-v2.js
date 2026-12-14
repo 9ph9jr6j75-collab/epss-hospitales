@@ -13,10 +13,10 @@ const FAMILY_ORDER=['10','12','15','11','13','03','09'];
 const familyRank=id=>FAMILY_ORDER.includes(id)?FAMILY_ORDER.indexOf(id):FAMILY_ORDER.length;
 const familySort=(a,b)=>familyRank(a)-familyRank(b)||a.localeCompare(b,'es');
 const STORE='epss-hospitales-dripssha-consulta-v1';let stored={};try{stored=JSON.parse(localStorage.getItem(STORE)||'{}');}catch{}
-let favorites=new Set(stored.favorites||[]),recent=stored.recent||[],all=[],archived=[],categories={},documents=[],docById=new Map(),activeView='evaluacion',activeTopic='all',activeHospital='all',activeId=null,lastFocus=null,detailMode='resumen',installPrompt=null,installInProgress=false,installLastFocus=null,toastTimer,codeEntries=[],codeTopic=null,analyticsReady=false,analyticsMeasurementId=null,analyticsLastPage='';
+let favorites=new Set(Array.isArray(stored?.favorites)?stored.favorites:[]),recent=Array.isArray(stored?.recent)?stored.recent:[],all=[],archived=[],categories={},documents=[],docById=new Map(),activeView='evaluacion',activeTopic='all',activeHospital='all',activeId=null,lastFocus=null,detailMode='resumen',installPrompt=null,installInProgress=false,installLastFocus=null,toastTimer,codeEntries=[],codeTopic=null,analyticsReady=false,analyticsMeasurementId=null,analyticsLastPage='';
 const fillIcons=(root=document)=>root.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=svg(el.dataset.icon));
 const toast=s=>{$('#toast').textContent=s;$('#toast').classList.remove('hidden');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.add('hidden'),3200);};
-const persist=()=>{try{localStorage.setItem(STORE,JSON.stringify({favorites:[...favorites],recent}));}catch{toast('Este navegador no permite guardar favoritos.');}};
+const persist=()=>{try{localStorage.setItem(STORE,JSON.stringify({favorites:[...favorites],recent}));return true;}catch{toast('Los cambios en favoritas y recientes solo se conservan en esta sesión.');return false;}};
 const sourceUrl=item=>`${item.sourceFile}#page=${item.sourcePage||1}`;
 const HOSPITAL_APP=true;
 // El código consultado puede identificar una ficha, un apartado de un PDF o una
@@ -109,6 +109,7 @@ const wordAliases=[
   ['dislipidemia','dislipidemias','lipidemias'],['iam','iamcest','infarto'],
   ['emergencias','urgencias','urgencia','emergencia'],['cirugia','quirurgica','quirurgico'],
   ['infeccion','infecciones'],['reingreso','reingresos'],['posparto','postparto'],
+  ['embarazo','embarazada','embarazadas','prenatal'],
   ['glicemia','glucemia'],['hemoglobina','hb'],['a1c','hba1c']
 ];
 const synonyms=new Map(wordAliases.flatMap(group=>group.map(word=>[word,group])));
@@ -127,7 +128,10 @@ function parseQuery(value) {
   const rest=parts.filter(t=>t!==id);
   if(!id&&raw.includes('-')&&cieParts(raw).every(part=>part.length<=2&&part.every(Boolean)))return {raw,cie:raw,terms:[]};
   const cie=rest.find(t=>cieToken(t));
-  return {raw,id,cie,terms:wordsOf(rest.filter(t=>t!==cie).join(' ')).split(' ').filter(Boolean)};
+  const text=wordsOf(rest.filter(t=>t!==cie).join(' '))
+    .replace(/\b(?:nino[s]? |nina[s]? |bebe[s]? )?menor(?:es)? de (?:1|un) anos?\b/g,'menores de un ano')
+    .replace(/\bdm (?:tipo )?(?:2|ii)\b/g,'dm2');
+  return {raw,id,cie,terms:text.split(' ').filter(Boolean)};
 }
 function cieMatches(entry,q) {
   if(!q.raw)return true;
@@ -144,6 +148,66 @@ function cieMatches(entry,q) {
   return q.terms.every(t=>wordMatch(field,t));
 }
 const indices=new WeakMap();
+// Ofrecer una alternativa solo cuando no hay resultados. Nunca rectificar un
+// código ni interpretar datos escritos por el usuario como palabras del índice.
+function nearWord(a,b) {
+  if(Math.abs(a.length-b.length)>1)return false;
+  let n=0;
+  while(n<a.length&&a[n]===b[n])n++;
+  if(a.length!==b.length)return a.slice(n+Number(a.length>b.length))===b.slice(n+Number(b.length>a.length));
+  return a.slice(n+1)===b.slice(n+1)||
+    (a[n]===b[n+1]&&b[n]===a[n+1]&&a.slice(n+2)===b.slice(n+2));
+}
+const suggestionWords=new Map();
+function suggestion(q,forCodes=false){
+  if(q.id||q.cie||q.terms.length!==1||!/^[a-z]{5,28}$/.test(norm(q.raw)))return '';
+  if(!suggestionWords.size){
+    for(const text of [...all.flatMap(i=>[i.title,i.category]),...codeEntries.map(e=>e.label)]){
+      for(const term of (text||'').match(/[a-záéíóúüñ]{5,}/gi)||[]){
+        suggestionWords.set(norm(term),term.toLowerCase());
+      }
+    }
+  }
+  const possible=[];
+  for(const [key,word] of suggestionWords){
+    if(!nearWord(q.terms[0],key))continue;
+    const amended=parseQuery(word);
+    const found=forCodes?codeEntries.some(e=>cieMatches(e,amended)):all.some(i=>fitsFilters(i)&&isFinite(rankItem(i,amended)));
+    if(found)possible.push(word);
+    if(possible.length>1)return '';
+  }
+  if(!possible.length)return '';
+  const label=esc(possible[0]);
+  return '<div class="search-suggestion">¿Quiso decir <button type="button" class="text-link" data-suggest="'+label+'">'+label+'</button>?</div>';
+}
+
+// Conservar el texto fuente y sus tildes. El marcado nunca contiene HTML
+// escrito por el usuario y se omite al imprimir.
+function highlightTerms(selector,q) {
+  if(!q?.raw||!document.createTreeWalker)return;
+  const wanted=new Set(q.terms.filter(t=>t.length>2&&!/^\d+$/.test(t)&&!['con','las','los','por','del','una','para','sin'].includes(t))
+    .flatMap(t=>synonyms.get(t)||[t]));
+  if(!wanted.size)return;
+  for(const root of $$(selector)){
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+    const nodes=[];
+    while(walker.nextNode()){
+      const node=walker.currentNode;
+      if(!node.parentElement.closest('a,button:not(.card-title-button),mark,pre,.reading-equation,.reading-fraction,[data-reader-label]'))nodes.push(node);
+    }
+    for(const node of nodes){
+      const value=node.nodeValue;
+      let cursor=0,parts=[];
+      for(const hit of value.matchAll(/[\p{L}\p{M}\d]+/gu)){
+        if(!wanted.has(norm(hit[0])))continue;
+        const mark=document.createElement('mark');mark.className='search-hit';mark.textContent=hit[0];
+        parts.push(value.slice(cursor,hit.index),mark);cursor=hit.index+hit[0].length;
+      }
+      if(parts.length)node.replaceWith(...parts,value.slice(cursor));
+    }
+  }
+}
+
 function itemIndex(item) {
   if(indices.has(item))return indices.get(item);
   const heading=wordsOf(item.title);
@@ -166,6 +230,8 @@ function rankItem(item,q){
   }
   if(!q.terms.length)return q.id||q.cie?rank:Infinity;
   const {heading,fields,body}=itemIndex(item);
+  // En la búsqueda por edad, evitar combinar palabras sueltas de párrafos distintos.
+  if(q.terms.join(' ').includes('menores de un ano')&&!/\bmenor(?:es)? de (?:un|1) ano\b/.test(body))return Infinity;
   if(heading===wordsOf(q.raw))return 0;
   if(q.terms.every(t=>wordMatch(heading,t)))return rank+1;
   if(q.terms.every(t=>wordMatch(fields,t)))return rank+2;
@@ -250,7 +316,8 @@ function renderMatches(q){
     const count=q.raw?new Set(codeEntries.filter(e=>cieMatches(e,q)).map(e=>e.code)).size:0;
     if(!found.size)usage.results.search=count;
     cieLink.innerHTML=(q.raw?'CIE-10 ('+count+')':'Abrir CIE-10')+' <span aria-hidden="true">↗</span>';
-    cieLink.setAttribute('aria-label',q.raw?'Buscar en CIE-10. '+count+' códigos o familias.':'Abrir CIE-10');
+    cieLink.classList.toggle('has-code-hits',!!(q.raw&&count));
+    cieLink.setAttribute('aria-label',q.raw?'CIE-10 ('+count+'). Buscar en códigos y familias.':'Abrir CIE-10');
   }
   const filters=activeTopic!=='all'||(HOSPITAL_APP&&(activeHospital!=='all'||$('#service-filter')?.value));
   nav.hidden=!q.raw&&!filters;
@@ -268,6 +335,7 @@ function renderMatches(q){
       }
     }
   }
+  if(!pool.length&&q.raw)extra+=suggestion(q);
   if(filters&&pool.length!==entries.length){
     extra+='<button type="button" class="scope-reset" data-relax>Quitar filtros y conservar la búsqueda</button>';
   }
@@ -466,7 +534,7 @@ function analyticsPage(){
  track('page_view',context);analyticsLastPage=context.page_location;
 }
 function listBlock(title,values,cls=''){const list=Array.isArray(values)?values:values?[values]:[];return list.length?`<section class="quick-block ${cls}"><h4>${esc(title)}</h4><ul>${list.map(v=>`<li>${esc(asText(v))}</li>`).join('')}</ul></section>`:'';}
-function tableBlock(title,table){return table?.rows?.length?`<section class="detail-section"><h3>${esc(title)}</h3><div class="table-scroll"><table><thead><tr>${table.columns.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row=>`<tr>${row.map(c=>`<td>${esc(asText(c))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`:'';}
+function tableBlock(title,table){return table?.rows?.length?`<section class="detail-section"><h3>${esc(title)}</h3><div class="table-scroll"><table><thead><tr>${table.columns.map(c=>`<th scope="col">${esc(c)}</th>`).join('')}</tr></thead><tbody>${table.rows.map(row=>`<tr>${row.map((c,n)=>`<td data-heading="${esc(table.columns[n])}">${esc(asText(c))}</td>`).join('')}</tr>`).join('')}</tbody></table></div></section>`:'';}
 function hospitalLabel(item){
  return item.supportOnly?'Ficha de apoyo':item.kind==='evaluation'?'Indicador de evaluación':'Indicador complementario';
 }
@@ -478,11 +546,10 @@ function supplementalTotals(items){
 }
 function initTotals(){
  const evaluations=all.filter(x=>x.kind==='evaluation').length;
- const {support,complementary,label}=supplementalTotals(all);
+ const {support,complementary}=supplementalTotals(all);
  $('#count-evaluation').textContent=evaluations;
  $('#count-complementary').textContent=complementary;
  $('#count-support').textContent=support?'+ '+support+' de apoyo':'';
- $('.front-tabs [data-view="complementarios"]').setAttribute('aria-label','Complementarios y apoyo. '+label);
  $('#total-side').textContent=evaluations;
 }
 function renderScope(isComp){
@@ -501,7 +568,7 @@ function renderScope(isComp){
 }
 function card(item,q=null){
  const fav=favorites.has(item.id);
- return `<article class="ficha-card ${item.kind==='complementary'?'complementary-card':'principal-card'}" data-id="${esc(item.id)}" data-family="${esc(item.categoryId)}" tabindex="0" role="button" aria-label="Abrir ${esc(item.title)} · ${hospitalLabel(item)}" style="--topic:${COLOR[item.categoryId]||'#536875'};--topic-tint:${TINT[item.categoryId]||'#EEF3F5'}"><div class="card-top"><span class="code">${esc(codesLabel(item,q?.id,true))}</span><button class="favorite-btn ${fav?'saved':''}" data-favorite="${esc(item.id)}" aria-label="${fav?'Quitar de':'Guardar en'} favoritas: ${esc(item.title)}" aria-pressed="${fav}">${svg('star')}</button></div><span class="card-type-label">${hospitalLabel(item).toUpperCase()}</span><div class="card-badges">${statusPill(item)}${item.historical?'<span class="pill">Histórica</span>':''}</div><span class="topic-label"><span class="topic-dot"></span>${esc(item.category)}</span><h3>${esc(item.title)}</h3>${badgeForResult(item,q)}<p>${esc(short(item.population||item.requiredActions))}</p>${item.changes?.length?`<span class="change-pill">${svg('refresh')} Modificación incorporada</span>`:''}<div class="card-footer"><div><span class="meta-label">${item.kind==='evaluation'?'META DE LA FICHA PUBLICADA':'USO EN LA CONSULTA'}</span><span class="meta-value">${esc(item.kind==='evaluation'?short(item.target||'Consultar ficha',90):'Análisis y seguimiento')}</span></div><span class="card-open">${svg('arrow')}</span></div></article>`;
+ return `<article class="ficha-card ${item.kind==='complementary'?'complementary-card':'principal-card'}" data-id="${esc(item.id)}" data-family="${esc(item.categoryId)}" style="--topic:${COLOR[item.categoryId]||'#536875'};--topic-tint:${TINT[item.categoryId]||'#EEF3F5'}"><div class="card-top"><span class="code">${esc(codesLabel(item,q?.id,true))}</span><button class="favorite-btn ${fav?'saved':''}" data-favorite="${esc(item.id)}" aria-label="${fav?'Quitar de':'Guardar en'} favoritas: ${esc(item.title)}" aria-pressed="${fav}">${svg('star')}</button></div><span class="card-type-label">${hospitalLabel(item).toUpperCase()}</span><div class="card-badges">${statusPill(item)}${item.historical?'<span class="pill">Histórica</span>':''}</div><span class="topic-label"><span class="topic-dot"></span>${esc(item.category)}</span><h3><button type="button" class="card-title-button" data-open="${esc(item.id)}">${esc(item.title)}</button></h3>${badgeForResult(item,q)}<p>${esc(short(item.population||item.requiredActions))}</p>${item.changes?.length?`<span class="change-pill">${svg('refresh')} Modificación incorporada</span>`:''}<div class="card-footer"><div><span class="meta-label">${item.kind==='evaluation'?'META DE LA FICHA PUBLICADA':'USO EN LA CONSULTA'}</span><span class="meta-value">${esc(item.kind==='evaluation'?short(item.target||'Consultar ficha',90):'Análisis y seguimiento')}</span></div><span class="card-open">${svg('arrow')}</span></div></article>`;
 }
 function renderTopics(){const ids=Object.keys(categories).sort(familySort).filter(id=>all.some(x=>x.categoryId===id));$('#side-topics').innerHTML=ids.map(id=>`<button data-topic="${id}"><span class="topic-dot" style="--topic:${COLOR[id]}"></span>${esc(categories[id])}</button>`).join('');$('#topic-chips').innerHTML='<button class="chip active" data-topic="all">Todos los temas</button>'+ids.map(id=>`<button class="chip" data-topic="${id}" style="--topic:${COLOR[id]};--topic-tint:${TINT[id]}">${esc(categories[id])}</button>`).join('');}
 function renderCatalog(){
@@ -518,11 +585,33 @@ function renderCatalog(){
  const count=isComp?supplementalTotals(result).label:result.length+(result.length===1?' indicador':' indicadores');
  $('#result-count').textContent=`${count}${activeTopic!=='all'?' · '+categories[activeTopic]:''}${level?' · '+level:''}${$('#service-filter')?.value?' · '+$('#service-filter').value:''}`;
  $('#cards').innerHTML=result.length?result.map(item=>card(item,q)).join(''):emptyResults(others);
+ highlightTerms('#cards .ficha-card h3,#cards .ficha-card > p',q);
  usage.refresh();
  $$('[data-topic]').forEach(b=>b.classList.toggle('active',b.dataset.topic===activeTopic));
 }
 function renderFavorites(){const selected=[...all,...archived].filter(x=>favorites.has(x.id));$('#favorites-count').textContent=selected.length;$('#favorite-cards').innerHTML=selected.length?selected.map(card).join(''):'<div class="empty-state"><h2>Sus fichas frecuentes, aquí</h2><p>Toque la estrella para guardarla en este dispositivo.</p></div>';const last=recent.map(resolveItem).filter(Boolean);$('#recent-section').classList.toggle('hidden',!last.length);$('#recent-cards').innerHTML=last.map(card).join('');}
-function toggleFavorite(id){favorites.has(id)?favorites.delete(id):favorites.add(id);persist();renderCatalog();renderFavorites();$$(`[data-favorite="${CSS.escape(id)}"]`).forEach(b=>{b.classList.toggle('saved',favorites.has(id));b.setAttribute('aria-pressed',String(favorites.has(id)));if(b.closest('#detail-body'))b.innerHTML=svg('star')+(favorites.has(id)?'Guardada':'Guardar ficha');});}
+function toggleFavorite(id){
+  const item=resolveItem(id);if(!item)return;
+  const added=!favorites.has(id),focused=document.activeElement;
+  if(added)favorites.add(id);else favorites.delete(id);
+  const saved=persist();
+  // No reemplazar la tarjeta que contiene el foco ni reiniciar la medición de lectura.
+  if(activeView==='favoritas'&&!activeId){
+    const holder=focused.closest('#favorite-cards,#recent-cards');
+    const index=holder?[...holder.querySelectorAll('[data-favorite]')].indexOf(focused):-1;
+    renderFavorites();
+    if(index>=0){
+      const buttons=holder.querySelectorAll('[data-favorite]');
+      (buttons[Math.min(index,buttons.length-1)]||$('#recent-cards [data-favorite]')||$('.view:not(.hidden) h1'))?.focus({preventScroll:true});
+    }
+  }else $('#favorites-count').textContent=favorites.size;
+  $$('[data-favorite="'+CSS.escape(id)+'"]').forEach(b=>{
+    b.classList.toggle('saved',added);b.setAttribute('aria-pressed',String(added));
+    if(b.closest('#detail-body'))b.innerHTML=svg('star')+(added?'Guardada':'Guardar ficha');
+    else b.setAttribute('aria-label',(added?'Quitar de':'Guardar en')+' favoritas: '+item.title);
+  });
+  if(saved)toast(added?'Ficha guardada en favoritas.':'Ficha eliminada de favoritas.');
+}
 const isSingleCode=code=>/^[A-Z][0-9]{2}(?:\.?[0-9]{1,2})?$/.test(String(code).trim());
 function codeButton(e){return isSingleCode(e.code)?`<button class="copy-code" data-copy-code="${esc(e.code)}" aria-label="Copiar código ${esc(e.code)}">${esc(e.code)} ${svg('copy')}</button>`:`<span class="copy-code code-range">${esc(e.code)}</span>`;}
 function codeClarification(e){const c=e.clarification;if(!c)return '';return `<aside class="code-clarification"><strong>${esc(c.title)}</strong><p>${esc(c.text)}</p><p class="small-text">${esc(c.historicalNote)}</p><p class="small-text">${esc(c.subcategoryNote)}</p><div class="code-clarification-sources">${(c.sources||[]).map(source=>`<a class="source-link" href="${esc(source.url)}" target="_blank" rel="noopener">${esc(source.label)} ${svg('arrow')}</a>`).join('')}</div></aside>`;}
@@ -568,12 +657,21 @@ function renderCodes(){
    if(!q.cie)return 0;
    const best=category=>Math.min(...entries.filter(e=>e.categoryId===category).map(e=>ciePriority(e,q.cie)));
    return best(a)-best(b);
- }).map(id=>{const sections=[...groups.values()].filter(g=>g[0].categoryId===id);return sections.length?`<section class="code-group" data-family="${esc(id)}" style="--topic:${COLOR[id]};--topic-tint:${TINT[id]}"><div class="code-result-header"><h2>${esc(CODE_THEMES[id]?.label||categories[id])}</h2>${codeTopic===id?'<button class="text-link" data-code-clear>Elegir otro tema</button>':''}</div><div class="code-entry-grid">${sections.sort((a,b)=>q.cie?ciePriority(a[0],q.cie)-ciePriority(b[0],q.cie):0).map(group=>groupedCodeCard(group,q)).join('')}</div></section>`:'';}).join('')||'<div class="empty-state"><h2>No hay un código explícito con esa búsqueda</h2><p>La ficha puede usar grupos diagnósticos o medir otros datos sin enumerar un código específico. Consulte el indicador y revise qué debe quedar registrado.</p><button class="btn ghost" data-result-view="evaluacion">Consultar indicadores con este término</button><button class="text-link" data-code-clear>Elegir otro tema</button></div>';
+ }).map(id=>{const sections=[...groups.values()].filter(g=>g[0].categoryId===id);return sections.length?`<section class="code-group" data-family="${esc(id)}" style="--topic:${COLOR[id]};--topic-tint:${TINT[id]}"><div class="code-result-header"><h2>${esc(CODE_THEMES[id]?.label||categories[id])}</h2>${codeTopic===id?'<button class="text-link" data-code-clear>Elegir otro tema</button>':''}</div><div class="code-entry-grid">${sections.sort((a,b)=>q.cie?ciePriority(a[0],q.cie)-ciePriority(b[0],q.cie):0).map(group=>groupedCodeCard(group,q)).join('')}</div></section>`:'';}).join('')||'<div class="empty-state"><h2>No hay un código explícito con esa búsqueda</h2>'+suggestion(q,true)+'<p>La ficha puede usar grupos diagnósticos o medir otros datos sin enumerar un código específico. Consulte el indicador y revise qué debe quedar registrado.</p><button class="btn ghost" data-result-view="evaluacion">Consultar indicadores con este término</button><button class="text-link" data-code-clear>Elegir otro tema</button></div>';
+ highlightTerms('#code-groups .code-entry h3',q);
 }
 function chooseCodeTopic(id){$('#code-role-filter').value='';codeTopic=id;$('#code-search').value='';if(activeView!=='codigos'||activeId)setView('codigos');else renderCodes();if(id!=='all')$('#code-count').scrollIntoView({block:'start',behavior:'instant'});}
 function clearCodeSearch(){$('#code-role-filter').value='';codeTopic=null;$('#code-search').value='';renderCodes();$('#code-topics').scrollIntoView({block:'start',behavior:'instant'});}
 function onCodeSearch(){codeTopic='all';$('#code-role-filter').value='';renderCodes();}
-function fichaCodes(item){const entries=item.historical?(item.cie10||[]).map(e=>({...e,itemId:item.id})):codeEntries.filter(e=>e.itemId===item.id);return `<section class="detail-section ficha-codes"><h3>Códigos CIE-10 y función en la ficha</h3>${item.cie10Note?`<aside class="code-clarification"><strong>Cómo usar los códigos de esta ficha</strong><p>${esc(item.cie10Note)}</p><p class="small-text">${esc(item.cie10NoteSource||'')}</p><a class="source-link" href="${esc(item.sourceFile)}#page=2" target="_blank" rel="noopener">Ficha oficial · páginas 1 y 2 ${svg('file')}</a></aside>`:''}${entries.length?entries.map(e=>codeEntry(e,false)).join(''):'<p>El documento fuente no enumera un código CIE-10 específico para este indicador. Esto no significa que el diagnóstico no se utilice: algunas fichas trabajan con grupos de diagnósticos u otros datos. Revise el apartado «Qué debe quedar registrado para evaluar este indicador».</p>'}<p class="small-text">El diagnóstico registrado debe corresponder a la valoración clínica. El código identifica su función en la ficha; los demás datos necesarios se indican en el apartado de registro.</p><button class="text-link" data-code-topic="${esc(item.categoryId)}">Ver CIE-10 de esta familia ${svg('arrow')}</button></section>`;}
+function relatedCodeNote(item){
+ if(item.kind!=='complementary')return '';
+ const evaluations=(item.relatedEvaluationCodes||[]).map(resolveItem).filter(i=>i?.kind==='evaluation');
+ if(!evaluations.length)return '';
+ const links=evaluations.map(i=>'<button type="button" class="text-link" data-open="'+esc(i.id)+'">'+esc(i.code)+'</button>');
+ return '<p class="small-text">Para consultar el uso de estos códigos, vea también '+
+   (links.length===1?'la ficha de evaluación vinculada ':'las fichas de evaluación vinculadas ')+links.join(' y ')+'.</p>';
+}
+function fichaCodes(item){const entries=item.historical?(item.cie10||[]).map(e=>({...e,itemId:item.id})):codeEntries.filter(e=>e.itemId===item.id);return `<section class="detail-section ficha-codes"><h3>Códigos CIE-10 y función en la ficha</h3>${entries.length?relatedCodeNote(item):''}${item.cie10Note?`<aside class="code-clarification"><strong>Cómo usar los códigos de esta ficha</strong><p>${esc(item.cie10Note)}</p><p class="small-text">${esc(item.cie10NoteSource||'')}</p><a class="source-link" href="${esc(item.sourceFile)}#page=2" target="_blank" rel="noopener">Ficha oficial · páginas 1 y 2 ${svg('file')}</a></aside>`:''}${entries.length?entries.map(e=>codeEntry(e,false)).join(''):'<p>El documento fuente no enumera un código CIE-10 específico para este indicador. Esto no significa que el diagnóstico no se utilice: algunas fichas trabajan con grupos de diagnósticos u otros datos. Revise el apartado «Qué debe quedar registrado para evaluar este indicador».</p>'}<p class="small-text">El diagnóstico registrado debe corresponder a la valoración clínica. El código identifica su función en la ficha; los demás datos necesarios se indican en el apartado de registro.</p><button class="text-link" data-code-topic="${esc(item.categoryId)}">Ver CIE-10 de esta familia ${svg('arrow')}</button></section>`;}
 function sourceLinks(item){
  const designFile='assets/diseno-epss-2027.pdf', first=item.sourcePage||1;
  const links=new Map();
@@ -586,7 +684,9 @@ function sourceLinks(item){
  const range=item.sourceEndPage>first?'págs. '+first+' a '+item.sourceEndPage:'pág. '+first;
  add(item.sourceFile,first,label+', '+range);
  for(const page of item.sourceWarningPages||[])add(item.sourceFile,page,label+', pág. '+page);
- add(designFile,item.designPage,'Diseño 2027, pág. '+item.designPage);
+ const designLabel=item.designPage===145?'Inventario hospitalario 2027': 'Diseño 2027';
+ const edition=item.id==='10-01-1.1'&&item.designPage===149?' · versión 1.0':'';
+ add(designFile,item.designPage,designLabel+', pág. '+item.designPage+edition);
  if(item.id==='15-04-1.0')add(designFile,146,'Inventario 2027, pág. 146');
  for(const id of item.supportingSources||[]){
   const doc=docById.get(id);
@@ -609,15 +709,19 @@ function editionNotice(item){
 }
 function openFicha(id,opt={}){
  const item=resolveItem(id);if(!item){toast('No se encontró esa ficha.');return;}const replacing=!!activeId;
+ if(replacing)window.FichaTools?.leave?.();
  const queryInput=isCatalog()?$('#search'):activeView==='codigos'?$('#code-search'):null;
  const requested=opt.requested||(!replacing&&queryInput?parseQuery(queryInput.value).id:'')||id;
  const selectedCode=officialCodes(item).find(c=>sameIndicator(c,requested))||'';
  const versionMessage=requestedVersion(item,requested);
- const panel=$('#detail-modal .detail-panel');panel.style.setProperty('--topic',COLOR[item.categoryId]||'#536875');panel.style.setProperty('--topic-tint',TINT[item.categoryId]||'#DFE6EB');panel.dataset.family=item.categoryId;if(!replacing)lastFocus=document.activeElement;activeId=item.id;detailMode='resumen';recent=[item.id,...recent.filter(v=>v!==item.id)].slice(0,8);persist();renderFavorites();$('#detail-category').textContent=`${item.category} · Hospitales`;$('#detail-category').classList.add('detail-family');$('#detail-category').style.setProperty('--topic',COLOR[item.categoryId]);$('#detail-category').style.setProperty('--topic-tint',TINT[item.categoryId]);
+ const panel=$('#detail-modal .detail-panel');panel.style.setProperty('--topic',COLOR[item.categoryId]||'#536875');panel.style.setProperty('--topic-tint',TINT[item.categoryId]||'#DFE6EB');panel.dataset.family=item.categoryId;if(!replacing)lastFocus=document.activeElement;activeId=item.id;detailMode='resumen';recent=[item.id,...recent.filter(v=>v!==item.id)].slice(0,8);persist();if(activeView!=='favoritas')renderFavorites();$('#detail-category').textContent=`${item.category} · Hospitales`;$('#detail-category').classList.add('detail-family');$('#detail-category').style.setProperty('--topic',COLOR[item.categoryId]);$('#detail-category').style.setProperty('--topic-tint',TINT[item.categoryId]);
  const changes=(item.changes||[]).map(asText);
- $('#detail-body').innerHTML=`<div class="detail-badges"><span class="pill">${hospitalLabel(item)}</span>${item.sourcePage>1?'<span class="status-badge source-origin-badge">Fuente: diseño general</span>':''}</div><div class="detail-code">${esc(codesLabel(item,selectedCode,true))}</div><h2 class="detail-title" id="detail-title">${esc(item.title)}</h2>${editionNotice(item)}${versionMessage?'<div class="requested-version">'+esc(versionMessage)+'</div>':''}<p class="source-meta">${esc(item.sourceLabel)} · ${esc((item.levels||[]).join(' / '))}</p>${applicabilityPanel(item)}${listBlock('Precisiones del documento fuente',item.fullSourceNotes,'source-scope-notes')}<div class="detail-actions"><button class="btn ghost" data-favorite="${esc(item.id)}" aria-pressed="${favorites.has(item.id)}">${svg('star')}${favorites.has(item.id)?'Guardada':'Guardar ficha'}</button><button class="icon-btn" data-copy="${esc(linkId(item,selectedCode))}" aria-label="Copiar enlace">${svg('copy')}</button><button class="icon-btn" data-print aria-label="Imprimir o compartir PDF original">${svg('print')}</button><a class="btn primary" href="${sourceUrl(item)}" target="_blank" rel="noopener" data-pdf="${esc(item.id)}">${item.sourcePage>1?'PDF fuente':'PDF original'} ${svg('arrow')}</a></div>${recordingRequirements(item)}<div class="detail-mode-switch reading-switch" role="group" aria-label="Versión de consulta"><button data-detail-mode="resumen" class="active" aria-pressed="true"><b>Resumen</b><span>Requisitos de consulta</span></button><button data-detail-mode="full" aria-pressed="false"><b>Completa (Full)</b><span>Lectura completa</span></button></div>${changes.length?`<div class="integrated-changes"><b>${svg('refresh')} Modificaciones incorporadas</b><ul>${changes.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}<div id="detail-summary">${quickSummary(item)}</div><div id="detail-full" class="full-criteria hidden"><section class="detail-section"><h3>Ficha completa · ${esc(item.code||'complementaria')}</h3><p>Contenido íntegro de la ficha, organizado para leer en pantalla. El documento fuente conserva la presentación original.</p>${renderFullDocument(item.fullText,{metadata:item.fullMetadata,sourceFile:item.sourceFile,pages:item.fullReadingPages})}</section>${item.legacyReference?`<details class="original-text"><summary>${esc(item.legacyReference.title)} · ${esc(item.legacyReference.code)}</summary><p>${esc(item.legacyReference.note)}</p><a class="source-link" href="${item.legacyReference.file}#page=${item.legacyReference.page}" target="_blank" rel="noopener">Abrir referencia anterior</a><pre>${esc(item.legacyReference.fullText)}</pre></details>`:''}</div>${fichaCodes(item)}${relatedPanel(item)}${sourceLinks(item)}<p class="feedback-inline"><a data-feedback href="${esc(feedbackHref(item,selectedCode))}">Reportar un error o proponer una mejora de esta ficha</a></p><p class="detail-footnote">Fichas técnicas EPSS 2024-2028. Para indicaciones asistenciales, consulte el protocolo clínico aplicable. <button class="text-link" data-view="fuentes">Fuentes</button></p>`;
+ $('#detail-body').innerHTML=`<div class="detail-badges"><span class="pill">${hospitalLabel(item)}</span>${item.sourcePage>1?'<span class="status-badge source-origin-badge">Fuente: diseño general</span>':''}</div><div class="detail-code">${esc(codesLabel(item,selectedCode,true))}</div><h2 class="detail-title" id="detail-title">${esc(item.title)}</h2>${editionNotice(item)}${versionMessage?'<div class="requested-version">'+esc(versionMessage)+'</div>':''}<p class="source-meta">${esc(item.sourceLabel)} · ${esc((item.levels||[]).join(' / '))}</p>${applicabilityPanel(item)}${listBlock('Precisiones del documento fuente',item.fullSourceNotes,'source-scope-notes')}<div class="detail-actions"><button class="btn ghost" data-favorite="${esc(item.id)}" aria-pressed="${favorites.has(item.id)}">${svg('star')}${favorites.has(item.id)?'Guardada':'Guardar ficha'}</button><button class="icon-btn" data-copy="${esc(linkId(item,selectedCode))}" aria-label="Copiar enlace" title="Copiar enlace de esta ficha">${svg('copy')}</button><button class="icon-btn" data-print aria-label="Imprimir o compartir PDF original">${svg('print')}</button><a class="btn primary" href="${sourceUrl(item)}" target="_blank" rel="noopener" data-pdf="${esc(item.id)}" data-end-page="${esc(item.sourceEndPage||'')}">${item.sourcePage>1?'PDF fuente':'PDF original'} ${svg('arrow')}</a></div>${recordingRequirements(item)}<div class="detail-mode-switch reading-switch" role="group" aria-label="Versión de consulta"><button data-detail-mode="resumen" class="active" aria-pressed="true"><b>Resumen</b><span>Requisitos de consulta</span></button><button data-detail-mode="full" aria-pressed="false"><b>Completa (Full)</b><span>Lectura completa</span></button></div>${changes.length?`<div class="integrated-changes"><b>${svg('refresh')} Modificaciones incorporadas</b><ul>${changes.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}<div id="detail-summary">${quickSummary(item)}</div><div id="detail-full" class="full-criteria hidden"><section class="detail-section"><h3>Ficha completa · ${esc(item.code||'complementaria')}</h3><p>Contenido íntegro de la ficha, organizado para leer en pantalla. El documento fuente conserva la presentación original.</p>${renderFullDocument(item.fullText,{metadata:item.fullMetadata,sourceFile:item.sourceFile,pages:item.fullReadingPages})}</section>${item.legacyReference?`<details class="original-text"><summary>${esc(item.legacyReference.title)} · ${esc(item.legacyReference.code)}</summary><p>${esc(item.legacyReference.note)}</p><a class="source-link" href="${item.legacyReference.file}#page=${item.legacyReference.page}" target="_blank" rel="noopener">Abrir referencia anterior</a><pre>${esc(item.legacyReference.fullText)}</pre></details>`:''}</div>${fichaCodes(item)}${relatedPanel(item)}${sourceLinks(item)}<p class="feedback-inline"><a data-feedback href="${esc(feedbackHref(item,selectedCode))}">Reportar un error o proponer una mejora de esta ficha</a></p><p class="detail-footnote">Fichas técnicas EPSS 2024-2028. Para indicaciones asistenciales, consulte el protocolo clínico aplicable. <button class="text-link" data-view="fuentes">Fuentes</button></p>`;
  window.FichaTools?.mount({item, all, archived, documents, selectedCode});
- $('#detail-modal').classList.remove('hidden');document.body.classList.add('modal-open');$('#detail-modal .detail-panel').scrollTop=0;$('#close-detail').focus();if(!opt.noHash)writeDetailHistory(item,selectedCode,requested,replacing);analyticsPage();track('open_indicator',indicatorContext(item));
+ $('#detail-modal').classList.remove('hidden');document.body.classList.add('modal-open');panel.scrollTop=0;
+ if(queryInput&&!replacing)highlightTerms('#detail-title,#detail-summary,#detail-full,.ficha-codes h3',parseQuery(queryInput.value));
+ window.FichaTools?.startReader?.(linkId(item,selectedCode));
+ $('#close-detail').focus({preventScroll:true});if(!opt.noHash)writeDetailHistory(item,selectedCode,requested,replacing);analyticsPage();track('open_indicator',indicatorContext(item));
 }
 function setDetailMode(mode){detailMode=mode==='full'?'full':'resumen';$('#detail-summary').classList.toggle('hidden',detailMode==='full');$('#detail-full').classList.toggle('hidden',detailMode!=='full');$$('[data-detail-mode]').forEach(b=>{b.classList.toggle('active',b.dataset.detailMode===detailMode);b.setAttribute('aria-pressed',String(b.dataset.detailMode===detailMode));});$('#detail-'+(detailMode==='full'?'full':'summary')).scrollIntoView({block:'start',behavior:'instant'});track('read_mode',{indicator:activeId,mode:detailMode});}
 
@@ -635,14 +739,23 @@ function closeDetail(noHash=false){
   if(!noHash&&history.state?.epssFicha&&history.back){
     history.back();return;
   }
+  window.FichaTools?.leave?.();
   $('#detail-modal').classList.add('hidden');
   $('#detail-body .ft-tools')?.remove?.();
   document.body.classList.remove('modal-open');
   activeId=null;
   if(!noHash){history.replaceState(null,'','#'+activeView);analyticsPage();}
+  if(activeView==='favoritas'){
+    const card=lastFocus?.closest?.('[data-id]');
+    const section=card?.parentElement?.id;
+    renderFavorites();
+    if(card&&section)lastFocus=$('#'+section+' [data-id="'+CSS.escape(card.dataset.id)+'"] .card-title-button')||$('#recent-cards .card-title-button');
+  }
   if(lastFocus?.isConnected)lastFocus.focus({preventScroll:true});
 }
 function useHash(){
+  // init() procesa el enlace pendiente al terminar de cargar los datos y los filtros.
+  if(!all.length||!$('#search-scopes'))return;
   let h='';try{h=decodeURIComponent(location.hash.slice(1));}catch{toast('Enlace no válido.');}
   if(h.startsWith('ficha=')){
     const id=h.slice(6),item=resolveItem(id);
@@ -740,6 +853,11 @@ document.addEventListener('click',async e=>{
  if(el.dataset.codeTopic){chooseCodeTopic(el.dataset.codeTopic);return;}
  if(el.hasAttribute('data-code-clear')){clearCodeSearch();return;}
  if(el.dataset.resultView){jumpSection(el.dataset.resultView);return;}
+ if(el.dataset.suggest){
+   const input=$(activeView==='codigos'?'#code-search':'#search');
+   input.value=el.dataset.suggest;input.dispatchEvent(new Event('input',{bubbles:true}));
+   input.focus({preventScroll:true});return;
+ }
  if(el.hasAttribute('data-relax')){resetSearch(true);renderCatalog();$('#search').focus({preventScroll:true});return;}
  if(el.dataset.view){
    if(el.classList.contains('search-codes-link')&&$('#search').value.trim())jumpSection('codigos');
@@ -747,18 +865,37 @@ document.addEventListener('click',async e=>{
    return;
  }
  if(el.dataset.topic){activeTopic=el.dataset.topic;if(!isCatalog())setView('evaluacion');else renderCatalog();return;}
- if(el.dataset.open){openFicha(el.dataset.open);return;}
+ if(el.dataset.open){el.focus({preventScroll:true});openFicha(el.dataset.open);return;}
  if(el.dataset.search){activeTopic='all';$('#search').value=el.dataset.search;if(isCatalog())renderCatalog();else setView('evaluacion');$('#search').focus();return;}
  if(el.dataset.detailMode){setDetailMode(el.dataset.detailMode);return;}
  if(el.hasAttribute('data-reset')){resetSearch();renderCatalog();$('#search').focus();return;}
- if(el.dataset.copy){const u=new URL(location.href);u.hash='ficha='+encodeURIComponent(el.dataset.copy);try{await navigator.clipboard.writeText(u.href);toast('Enlace de ficha copiado.');}catch{toast('Copie la dirección de esta ficha desde el navegador.');}return;}
+ if(el.dataset.copy){
+   const u=new URL('./',location.href);
+   u.hash='ficha='+encodeURIComponent(el.dataset.copy);
+   try{await navigator.clipboard.writeText(u.href);toast('Enlace de ficha copiado.');}
+   catch{
+     // Las apps instaladas pueden no tener barra de direcciones ni permiso de copiado.
+     if(!el.isConnected)return;
+     let field=$('#detail-body .copy-fallback');
+     if(!field){
+       field=document.createElement('input');field.type='text';field.readOnly=true;
+       field.className='copy-fallback';field.setAttribute('aria-label','Enlace de la ficha para copiar');
+       el.closest('.detail-actions').after(field);
+     }
+     field.value=u.href;field.focus();field.select();field.setSelectionRange(0,u.href.length);
+     toast('Copie el enlace seleccionado.');
+   }
+   return;
+ }
  if(el.dataset.pdf){track('open_source',{indicator:el.dataset.pdf});return;}
- if(el.dataset.id&&!e.target.closest('button,a'))openFicha(el.dataset.id);
+ if(el.dataset.id&&!e.target.closest('button,a')){
+   el.querySelector('.card-title-button')?.focus({preventScroll:true});openFicha(el.dataset.id);
+ }
 });
 $('#hospital-filter').addEventListener('change',()=>{activeHospital=$('#hospital-filter').value;renderCatalog();});$('#search').addEventListener('input',renderCatalog);$('#sort-filter').addEventListener('change',renderCatalog);$('#code-search').addEventListener('input',onCodeSearch);$('#close-detail').addEventListener('click',()=>closeDetail());$('#detail-modal').addEventListener('click',e=>{if(e.target.id==='detail-modal')closeDetail();});$('#install-btn').addEventListener('click',installHelp);$('#install-help-btn').addEventListener('click',installHelp);$('#close-install').addEventListener('click',closeInstall);$('#install-modal').addEventListener('click',e=>{if(e.target.id==='install-modal')closeInstall();});$('#offline-btn').addEventListener('click',cacheDocuments);
 window.addEventListener('hashchange',useHash);window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();if(!isStandalone())installPrompt=e;syncInstallState();});window.addEventListener('appinstalled',()=>{installPrompt=null;syncInstallState();});$('#native-install').addEventListener('click',requestInstall);
 if(installDisplayMode?.addEventListener)installDisplayMode.addEventListener('change',syncInstallState);else installDisplayMode?.addListener?.(syncInstallState);
 window.addEventListener('pageshow',syncInstallState);document.addEventListener('visibilitychange',syncInstallState);syncInstallState();
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#install-modal').classList.contains('hidden'))closeInstall();else if(activeId)closeDetail();}if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-id]')){e.preventDefault();openFicha(e.target.dataset.id);}if(e.key==='/'&&!e.target.matches('input,textarea,select')&&!document.body.classList.contains('modal-open')){e.preventDefault();if(!isCatalog())setView('evaluacion');$('#search').focus();}if(e.key==='Tab'&&document.body.classList.contains('modal-open')){const modal=!$('#install-modal').classList.contains('hidden')?$('#install-modal'):$('#detail-modal'),n=[...modal.querySelectorAll('button,a,input,select,[tabindex="0"]')].filter(el=>el.getClientRects().length&&!el.disabled);if(!n.length)return;if(e.shiftKey&&document.activeElement===n[0]){e.preventDefault();n.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===n.at(-1)){e.preventDefault();n[0].focus();}}});
-async function init(){fillIcons();try{const response=await fetch('assets/catalogo.json?v=20261213-r5',{cache:'no-cache'});if(!response.ok)throw Error('No se pudo cargar el catálogo.');const c=await response.json();all=c.items;archived=c.archivedItems||[];categories=c.categories;documents=c.documents;docById=new Map(documents.map(d=>[d.id,d]));favorites=new Set([...favorites].map(resolveItem).filter(Boolean).map(x=>x.id));recent=recent.map(resolveItem).filter(Boolean).map(x=>x.id);codeEntries=all.flatMap(item=>(item.cie10||[]).map(e=>({...e,itemId:item.id,itemCode:item.code||'',itemTitle:item.title,categoryId:item.categoryId})));initTotals();enableSearch();renderTopics();renderFavorites();renderCodes();renderChanges();renderSources();useHash();offline();analytics();}catch(e){$('#cards').innerHTML=`<div class="empty-state"><h2>No se pudo abrir el catálogo</h2><p>${esc(e.message)} Vuelva a cargar la página.</p></div>`;$('#catalog-status').innerHTML=`${svg('info')}<div>El contenido no está disponible en esta sesión. Vuelva a cargar la app.</div>`;}}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#install-modal').classList.contains('hidden'))closeInstall();else if(activeId)closeDetail();}if(e.key==='/'&&!e.target.matches('input,textarea,select')&&!document.body.classList.contains('modal-open')){e.preventDefault();if(!isCatalog())setView('evaluacion');$('#search').focus();}if(e.key==='Tab'&&document.body.classList.contains('modal-open')){const modal=!$('#install-modal').classList.contains('hidden')?$('#install-modal'):$('#detail-modal'),n=[...modal.querySelectorAll('button,a[href],input,select,summary,[tabindex="0"]')].filter(el=>!el.hidden&&!el.disabled&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');if(!n.length)return;if(!modal.contains(document.activeElement)){e.preventDefault();n[0].focus();return;}if(e.shiftKey&&document.activeElement===n[0]){e.preventDefault();n.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===n.at(-1)){e.preventDefault();n[0].focus();}}});
+async function init(){fillIcons();try{const response=await fetch('assets/catalogo.json?v=20261213-r6',{cache:'no-cache'});if(!response.ok)throw Error('No se pudo cargar el catálogo.');const c=await response.json();all=c.items;archived=c.archivedItems||[];categories=c.categories;documents=c.documents;docById=new Map(documents.map(d=>[d.id,d]));favorites=new Set([...favorites].map(resolveItem).filter(Boolean).map(x=>x.id));recent=recent.map(resolveItem).filter(Boolean).map(x=>x.id);codeEntries=all.flatMap(item=>(item.cie10||[]).map(e=>({...e,itemId:item.id,itemCode:item.code||'',itemTitle:item.title,categoryId:item.categoryId})));initTotals();enableSearch();renderTopics();renderFavorites();renderCodes();renderChanges();renderSources();useHash();offline();analytics();}catch(e){$('#cards').innerHTML=`<div class="empty-state"><h2>No se pudo abrir el catálogo</h2><p>${esc(e.message)} Vuelva a cargar la página.</p></div>`;$('#catalog-status').innerHTML=`${svg('info')}<div>El contenido no está disponible en esta sesión. Vuelva a cargar la app.</div>`;}}
 init();

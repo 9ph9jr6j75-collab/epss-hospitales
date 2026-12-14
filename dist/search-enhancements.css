@@ -36,3 +36,26 @@ html[data-theme="dark"] #code-role-filter{background:#162f44;color:#c4eaff;borde
 .hospital-scope-filter:has(#service-filter) label{max-width:90px;line-height:1.3}
 }
 @media print{#search-scopes{display:none!important}}
+
+@media screen {
+  mark.search-hit { color:#442a02; background:#ffe08a; border-radius:.14em; }
+  html[data-theme=dark] mark.search-hit { color:#fff2c1; background:#765008; }
+  .search-suggestion { margin:.5em 0; font-size:1rem; }
+  .search-suggestion button.text-link { font-size:inherit; min-height:44px; padding:0 4px; text-decoration:underline; }
+  #detail-modal .copy-fallback { width:100%; min-height:44px; font-size:16px; }
+  #toast { max-width:calc(100vw - 24px); overflow-wrap:anywhere; }
+}
+@media print {
+  mark.search-hit { color:inherit!important; background:none!important; }
+  .search-suggestion,.copy-fallback { display:none!important; }
+}
+.ficha-card h3 .card-title-button {
+  display:block; font:inherit; color:inherit; line-height:inherit; letter-spacing:inherit;
+  text-align:inherit; padding:0; border:0; max-width:100%; overflow-wrap:anywhere;
+  cursor:pointer; background:transparent; text-transform:inherit;
+}
+.ficha-card h3 .card-title-button:focus-visible { outline:2px solid currentColor; outline-offset:-2px; }
+.ficha-card:has(.card-title-button:focus-visible) { outline:3px solid var(--ap-mark,var(--topic)); outline-offset:2px; }
+@media screen and (max-width:760px) {
+  #view-explorar .search-examples .search-codes-link.has-code-hits { display:block; }
+}

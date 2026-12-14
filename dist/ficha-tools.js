@@ -254,5 +254,85 @@
       tools.querySelectorAll('.ft-match').forEach((panel, i) => { panel.hidden = i !== Number(event.target.value); }));
   }
 
-  root.FichaTools = {mount};
+  // Se conserva el punto de lectura durante la sesión abierta. No se guarda
+  // la búsqueda ni se mantienen marcas de revisión entre aperturas.
+  const positions = new Map();
+  let leaveReader = null;
+  function leave() {
+    if (leaveReader) leaveReader();
+    leaveReader = null;
+  }
+  function startReader(key) {
+    const body = document.getElementById('detail-body');
+    const host = body.closest('.detail-panel');
+    const header = host.querySelector('.detail-header');
+    const toggle = body.querySelector('.reading-switch');
+    const top = document.createElement('button');
+    top.type = 'button';
+    top.className = 'ft-top';
+    top.title = 'Volver al inicio de la ficha';
+    top.setAttribute('aria-label', top.title);
+    top.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 11l7-7 7 7M12 4v16"/></svg>';
+    const close = header.querySelector('#close-detail');
+    close.before(top);
+    const progress = document.createElement('div');
+    progress.className = 'ft-progress';
+    progress.setAttribute('aria-hidden', 'true');
+    header.append(progress);
+
+    function update() {
+      const max = host.scrollHeight - host.clientHeight;
+      const ratio = max ? Math.min(1, Math.max(0, host.scrollTop / max)) : 0;
+      progress.style.transform = 'scaleX(' + ratio + ')';
+      top.hidden = host.scrollTop < Math.max(150, host.clientHeight * .65);
+    }
+    function measure() {
+      host.style.setProperty('--ft-header-height', header.offsetHeight + 'px');
+      host.style.setProperty('--ft-switch-height', toggle.offsetHeight + 'px');
+      update();
+    }
+    host.addEventListener('scroll', update, {passive:true});
+    const observer = root.ResizeObserver && new ResizeObserver(measure);
+    if (observer) [header, toggle, body, host].forEach(el => observer.observe(el));
+    top.addEventListener('click', () => {
+      host.scrollTop = 0;
+      close.focus({preventScroll:true});
+    });
+    const resume = document.createElement('button');
+    const bookmark = positions.get(key);
+    if (bookmark) {
+      resume.className = 'ft-resume text-link';
+      resume.type = 'button';
+      resume.textContent = 'Retomar lectura · ' + (bookmark.full ? 'Ficha completa' : 'Resumen');
+      body.querySelector('#detail-title').after(resume);
+      resume.addEventListener('click', () => {
+        resume.remove();
+        const mode = toggle.querySelector('[data-detail-mode="' + (bookmark.full ? 'full' : 'resumen') + '"]');
+        if (mode.getAttribute('aria-pressed') !== 'true') mode.click();
+        // Los paneles de información se reabren en su posición inicial. Las
+        // casillas se crean vacías en cada apertura de la ficha.
+        body.querySelectorAll('details').forEach((el, n) => { el.open = bookmark.expanded.includes(n); });
+        mode.focus({preventScroll:true});
+        host.scrollTop = host.clientWidth === bookmark.width && host.scrollHeight === bookmark.height
+          ? bookmark.y : bookmark.ratio * (host.scrollHeight - host.clientHeight);
+        update();
+      });
+    }
+    measure();
+    leaveReader = () => {
+      if (host.scrollTop > host.clientHeight * .65) {
+        const y = host.scrollTop - resume.offsetHeight;
+        const height = host.scrollHeight - resume.offsetHeight;
+        const expanded = Array.from(body.querySelectorAll('details'), (el,n) => el.open ? n : -1).filter(n => n >= 0);
+        positions.set(key, {y, height, width:host.clientWidth, ratio:y / Math.max(1, height - host.clientHeight),
+          full:!body.querySelector('#detail-full').classList.contains('hidden'), expanded});
+      } else if (!resume.isConnected) positions.delete(key);
+      observer?.disconnect();
+      host.removeEventListener('scroll', update);
+      top.remove();
+      progress.remove();
+    };
+  }
+
+  root.FichaTools = {mount, startReader, leave};
 })(window);

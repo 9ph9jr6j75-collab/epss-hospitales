@@ -58,3 +58,14 @@
  #view-explorar .search-examples{margin-block:4px 8px}
  #view-explorar :is(.mr-context,.catalog-status,.mr-explanation,.filter-row,.hospital-scope-filter){padding-block:9px;margin-block:10px}
 }
+
+/* El acceso de retorno aparece al retroceder por un listado o llegar al final. */
+#back-to-start { display:none }
+@media screen {
+ body:not(.modal-open,.document-open,.appearance-open) #back-to-start:not([hidden]) {
+   display:grid;place-items:center;position:fixed;z-index:35;right:max(14px,env(safe-area-inset-right));
+   width:44px;height:44px;padding:0;border-radius:50%;border:1px solid var(--ap-control,#38739b);
+   color:var(--ap-accent,#095787);background:var(--ap-paper,#fff);box-shadow:0 3px 12px #122b4129;
+ }
+ html {scroll-padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+}

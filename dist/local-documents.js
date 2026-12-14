@@ -9,7 +9,7 @@
  const banner=document.createElement('div');
  banner.className='network-hint';banner.hidden=true;banner.setAttribute('role','status');
  document.querySelector('main')?.prepend(banner);
- const key='epss-hospitales-dripssha-20261213-r6';
+ const key='epss-hospitales-dripssha-20261214-r1';
  const here=new URL('./',document.baseURI);
  const stamp=date=>new Intl.DateTimeFormat('es-CR',{dateStyle:'short',timeStyle:'short',hour12:false,timeZone:'America/Costa_Rica'}).format(date);
  const detail=document.getElementById('detail-body');
@@ -34,7 +34,7 @@
    }
    const save=box.querySelector('[data-save-pdf]');
    const all=available.ready&&list.every(f=>available.saved.has(f));
-   save.parentElement.hidden=all||!navigator.onLine||updating;
+   save.parentElement.hidden=all||updating;
    save.disabled=saving||btn.disabled;
    const originalReady=available.ready&&available.saved.has(fileFor(original));
    if(!saving)msg.textContent=all?(list.length>1?'Todos los PDF de esta ficha están disponibles sin conexión.':'PDF disponible sin conexión.'):
@@ -45,33 +45,57 @@
        note=document.createElement('p');note.dataset.originalState='';note.className='small-text no-print';
        original.closest('.detail-actions').after(note);
      }
-     note.textContent=originalReady?'Sin conexión. Puede abrir el PDF guardado.':'Sin conexión. Puede leer la ficha, pero el PDF original requiere internet.';
+     note.textContent=originalReady?'El PDF guardado se puede abrir sin conexión.':'Puede leer la ficha. El PDF original todavía requiere internet.';
    }else note?.remove();
  }
  async function saveSelection(list,msg){
-   if(saving||updating||btn.disabled||!navigator.onLine||!navigator.serviceWorker?.controller)return;
-   saving=true;detailState();msg.textContent='Preparando el visor y los documentos…';
-   const channel=new MessageChannel();
-   let timer;
+   if(saving||btn.disabled)return;
+   if(updating||!navigator.serviceWorker?.controller||!('caches' in window)){
+     msg.textContent=updating?'Abra la versión nueva antes de descargar.':'El guardado aún no está listo. Compruebe que el navegador permita el almacenamiento y vuelva a abrir la aplicación en línea.';
+     return;
+   }
+   saving=true;btn.disabled=true;detailState();
+   msg.textContent='Preparando el visor y los documentos. Mantenga abierta esta página…';
+   let channel,timer,errorMessage;
    try{
-     await new Promise((resolve,reject)=>{
-       timer=setTimeout(()=>reject(Error('No se completó la descarga. Intente de nuevo.')),180000);
-       channel.port1.onmessage=({data})=>{
-         if(data.stage)return;
-         if(data.progress){msg.textContent='Guardando PDF '+data.progress+' de '+data.total+'…';return;}
-         data.ok?resolve():reject(Error(data.error));
+     channel=new MessageChannel();
+     const result=await new Promise((resolve,reject)=>{
+       // El trabajador informa al recibir bytes y al verificar cada archivo.
+       // También se libera la interfaz si el sistema cierra el trabajador.
+       const reset=()=>{
+         clearTimeout(timer);
+         timer=setTimeout(()=>reject(Error('Se perdió la comunicación con el guardado. Compruebe los documentos disponibles y pulse Guardar para continuar.')),120000);
        };
-       navigator.serviceWorker.controller.postMessage({type:'CACHE_DOCUMENTS',files:list},[channel.port2]);
+       reset();
+       channel.port1.onmessage=({data})=>{
+         reset();
+         if(data.stage==='viewer'){msg.textContent='Preparando el visor de PDF…';return;}
+         if(data.stage==='transfer'){
+           const part=data.part==='viewer'?'Componente del visor':'PDF';
+           const amount=data.bytes?' ('+Math.ceil(data.bytes/1024)+' KiB)':'';
+           msg.textContent=part+' '+data.index+' de '+data.total+amount+'…';return;
+         }
+         if(data.progress){msg.textContent='Documentos verificados: '+data.progress+' de '+data.total+'…';return;}
+         data.ok?resolve(data):reject(Error(data.error));
+       };
+       navigator.serviceWorker.controller.postMessage({type:'CACHE_DOCUMENTS',edition:key,files:list},[channel.port2]);
      });
-     saving=false;await check();
+     msg.textContent=result.count===1?'Documento guardado en este dispositivo.':result.count+' documentos guardados en este dispositivo.';
    }catch(error){
-     saving=false;await check();msg.textContent=error.message;
-   }finally{clearTimeout(timer);channel.port1.close();}
+     errorMessage=error.message||'No se completó el guardado. Pulse Guardar para continuar.';
+   }finally{
+     clearTimeout(timer);channel?.port1.close();
+     await check();
+     saving=false;btn.disabled=false;
+     detailState();
+     if(errorMessage)msg.textContent=errorMessage;
+   }
  }
+ window.EPSSOffline={saveAll:list=>saveSelection(list,status)};
  async function check(){
    const token=++checkId;
    banner.hidden=navigator.onLine;
-   if(!navigator.onLine)banner.textContent='Sin conexión. Consulte las fichas y los PDF guardados en este dispositivo.';
+   if(!navigator.onLine)banner.textContent='El navegador indica que no hay conexión. Puede consultar las fichas e intentar guardar los PDF.';
    if(!('caches' in window)||!('serviceWorker' in navigator))return;
    try{
      if(!await caches.has(key)||!navigator.serviceWorker.controller)return;
@@ -81,7 +105,7 @@
      manifest??=await (await cache.match('assets/pdfjs/asset-manifest.json')).json();
      const ready=manifest.files.every(downloaded);
      if(!files){
-       const catalog=await (await cache.match('assets/catalogo.json?v=20261213-r6')).json();
+       const catalog=await (await cache.match('assets/catalogo.json?v=20261214-r1')).json();
        files=[...new Set(catalog.documents.map(d=>d.file))];
      }
      const saved=files.filter(downloaded);
@@ -89,9 +113,9 @@
      available={ready,saved:new Set(saved)};detailState();
      const text=saved.length+' de '+files.length+' PDF guardados. '+(ready?'Visor disponible sin conexión.':'Para usar el visor sin conexión, complete la descarga.');
      report.hidden=false;
-     report.textContent=text;
+     report.textContent=text+(saved.length===files.length&&ready?'':' La colección completa con el visor ocupa aproximadamente 21 MB. Se conservan los archivos ya verificados.');
      if(!navigator.onLine){
-       banner.textContent='Sin conexión. '+text+' ';
+       banner.textContent='El navegador indica que no hay conexión. '+text+' ';
        const link=document.createElement('a');link.href='#fuentes';link.textContent='Ver disponibilidad';
        link.addEventListener('click',()=>setTimeout(()=>report.scrollIntoView({block:'center'}),100));
        banner.append(link);
@@ -124,12 +148,5 @@
  if(detail)new MutationObserver(records=>{
    if(records.some(r=>[...r.addedNodes].some(n=>n.matches?.('.detail-actions,.ft-refs'))))detailState();
  }).observe(detail,{childList:true});
- new MutationObserver(()=>{if(!btn.disabled)check();else detailState();}).observe(btn,{attributes:true,attributeFilter:['disabled']});
- btn.addEventListener('click',e=>{
-   if(updating||saving||!navigator.onLine||!navigator.serviceWorker?.controller||!('caches' in window)){
-     e.preventDefault();e.stopImmediatePropagation();
-     status.textContent=updating?'Abra la versión nueva antes de descargar.':saving?'Espere a que se guarden los documentos de la ficha.':navigator.onLine?'El guardado aún no está listo. Verifique que el navegador permita el almacenamiento y vuelva a abrir la aplicación en línea.':'Vuelva a conectarse para guardar los documentos que falten.';
-   }
- },true);
  check();
 })();

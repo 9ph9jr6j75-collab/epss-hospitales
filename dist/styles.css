@@ -616,7 +616,7 @@ body { background:var(--canvas); }
 .scope-label { display:block;margin-bottom:5px;font-size:8px;color:#7a94a6;font-weight:650;letter-spacing:.1em; }
 .catalog-scope button { position:relative;padding:0 20px 0 0;text-align:left;background:none;border:0;font-size:12px;line-height:1.55;color:#587a92; }
 .catalog-scope button strong { font-size:14px;color:#326887; }
-.catalog-scope button > span { position:absolute;right:0;top:0;font-size:14px;color:#518bb0; }
+.catalog-scope button > span { position:absolute;right:0;top:0;font-size:14px;color:inherit; }
 .mr-context { display:flex;align-items:center;flex-wrap:wrap;gap:12px 20px;padding:15px 18px;border:1px solid #d8e6ef;background:#fff;border-radius:10px;margin-bottom:13px; }
 .mr-context label { display:flex;align-items:center;gap:11px;flex:none;font-size:12px;font-weight:650;color:#375f7b; }
 .mr-context select { appearance:auto;border:1px solid #bad6e8;border-radius:7px;padding:7px 24px 7px 10px;background:#f5faff;color:#075f92;font-size:13px;font-weight:700; }
@@ -633,7 +633,7 @@ body { background:var(--canvas); }
 .mr-explanation > summary { display:flex;align-items:center;gap:8px;list-style:none;cursor:pointer;padding:12px 16px;color:#416e8d;font-weight:600; }
 .mr-explanation > summary::-webkit-details-marker { display:none; }
 .mr-explanation > summary > svg,.mr-explanation > summary > span:first-child svg { width:16px;height:16px; }
-.details-arrow { margin-left:auto;font-size:17px;font-weight:400;transition:transform .15s; }
+.details-arrow { margin-left:auto;flex:none;display:inline-flex;transition:transform .15s; }
 .mr-explanation[open] .details-arrow { transform:rotate(180deg); }
 .mr-explanation-body { padding:0 17px 17px;border-top:1px solid #e0edf5; }
 .mr-explanation-body > p { margin:13px 0;font-size:12px;line-height:1.7; }
@@ -1142,7 +1142,7 @@ body { background:var(--canvas); }
   background: linear-gradient(120deg, #123950, #1a536b 70%, #216578);
   margin-bottom: 1.2rem;
 }
-.edition-intro h1 { font-size: clamp(1.85rem, 5vw, 3rem); margin: .2rem 0 .6rem; }
+.edition-intro h1 { color: inherit; font-size: clamp(1.85rem, 5vw, 3rem); margin: .2rem 0 .6rem; }
 .edition-intro p { max-width: 63ch; margin: .4rem 0 1.2rem; }
 .edition-kicker { color: #c9ebf4; font-size: .85rem; font-weight: 650; }
 .edition-actions, .edition-links { display: flex; gap: .65rem 1rem; flex-wrap: wrap; align-items: center; }

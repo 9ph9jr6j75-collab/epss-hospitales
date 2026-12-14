@@ -13,7 +13,7 @@
  .workspace .utility-bar>.utility-product{display:flex;flex-direction:row;gap:8px;align-items:baseline;flex-wrap:wrap}
  .workspace .utility-product .product-subtitle{margin:0}
  .workspace .utility-links{gap:5px;justify-content:space-between}
- .workspace .utility-links .utility-link{min-height:38px}
+ .workspace .utility-links .utility-link{min-height:44px}
  .workspace .app-release-info{margin-block:2px;padding:0}
  .workspace .front-tabs{margin-block:5px 10px;gap:6px}
  .workspace .front-tabs button{padding:8px;min-height:68px;gap:2px;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between}
@@ -21,13 +21,13 @@
  .workspace #edition-strip:not(.hidden){padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 16px;border-radius:12px}
  #edition-strip>span{font-size:14px;line-height:1.3}
  #edition-strip>span>br,#edition-strip>span>span{display:none}
- #edition-strip .btn{margin:0;min-height:40px;width:auto;flex-shrink:0;padding:6px 9px}
+ #edition-strip .btn{margin:0;min-height:44px;width:auto;flex-shrink:0;padding:6px 9px}
  #view-explorar .catalog-hero{padding:0;margin:14px 0 10px;gap:6px}
  #view-explorar .catalog-hero .eyebrow,#view-explorar #catalog-intro{display:none}
  #view-explorar .catalog-hero h1{font-size:1.48rem;margin:0;line-height:1.18;letter-spacing:-.03em}
  #view-explorar .searchbox{margin:8px 0 4px;scroll-margin-top:12px}
  #view-explorar .search-examples{margin:3px 0 10px;gap:2px 6px}
- #view-explorar .search-examples button{min-height:34px}
+ #view-explorar .search-examples button{min-height:44px;min-width:44px}
  #view-explorar .search-examples .search-codes-link{display:none}
  #view-explorar .mr-context,#view-explorar .catalog-status{padding:12px;margin:10px 0}
  input[type=search],select{font-size:max(1rem,16px)}
@@ -68,4 +68,26 @@
    color:var(--ap-accent,#095787);background:var(--ap-paper,#fff);box-shadow:0 3px 12px #122b4129;
  }
  html {scroll-padding-bottom:calc(82px + env(safe-area-inset-bottom))}
+}
+
+/* Los temas se distribuyen en filas en escritorio. En el teléfono la fila se desplaza. */
+@media screen and (min-width:1024px) {
+ .search-examples button,#catalog-status p .text-link{min-width:24px;min-height:24px}
+ .footer-links>a,.footer-links>button,.mr-explanation-body .source-link{display:inline-flex;align-items:center;min-height:24px}
+ #topic-chips.filter-row{flex-wrap:wrap;overflow:visible;padding-block:4px}
+ #topic-chips.filter-row .chip{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+}
+@media screen and (max-width:1023px), screen and (pointer:coarse) {
+ #topic-chips .chip,.code-search-actions button,#view-explorar .hospital-scope-filter select,
+ #mr-explanation>summary,#catalog-status p .text-link,
+ #code-role-filter,.toolbar #sort-filter,.searchbox input,.search-examples button,
+ .workspace .utility-links .utility-link,#edition-strip .btn,.catalog-scope button,
+ .side-nav button,.side-topics button,.ficha-card h3 .card-title-button,
+ .code-entry .copy-code,.install-device-tabs button,.catalog-status summary,
+ .detail-actions .btn,.source-card .btn,.edition-links button{min-height:44px;min-width:44px}
+ .footer-links>a,.footer-links>button,#catalog-status .support-links .source-link,.mr-explanation-body .source-link{
+   display:inline-flex;align-items:center;min-height:44px;min-width:44px;max-width:100%;overflow-wrap:anywhere
+ }
+ .footer-links{row-gap:2px}
+ #topic-chips .chip{white-space:normal;max-width:100%;overflow-wrap:anywhere}
 }

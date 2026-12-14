@@ -1,7 +1,7 @@
 'use strict';
-const CACHE='epss-hospitales-dripssha-20261213-r6';
+const CACHE='epss-hospitales-dripssha-20261214-r1';
 const VIEWER_MANIFEST='assets/pdfjs/asset-manifest.json';
-const CORE=['mobile.css','theme.css','theme.css?v=20261213-r6','theme.js','local-documents.js','local-documents.js?v=20261213-r6','ficha-tools.css','ficha-tools.css?v=20261213-r6','search-enhancements.css','ficha-tools.js','ficha-tools.js?v=20261213-r6','./','index.html','styles.css','full-reader.js','document-viewer.js','document-viewer.css','app-v2.js','manifest.webmanifest','assets/icon.svg','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/social-preview.png','assets/catalogo.json?v=20261213-r6','assets/config.json','styles.css?v=20261213-r6','app-v2.js?v=20261213-r6',VIEWER_MANIFEST];
+const CORE=['mobile.css','theme.css','theme.css?v=20261214-r1','theme.js','local-documents.js','local-documents.js?v=20261214-r1','ficha-tools.css','ficha-tools.css?v=20261214-r1','search-enhancements.css','ficha-tools.js','ficha-tools.js?v=20261214-r1','./','index.html','styles.css','full-reader.js','document-viewer.js','document-viewer.css','app-v2.js','manifest.webmanifest','assets/icon.svg','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/social-preview.png','assets/catalogo.json?v=20261214-r1','assets/config.json','styles.css?v=20261214-r1','app-v2.js?v=20261214-r1',VIEWER_MANIFEST];
 const BASE=new URL('./',self.location.href);
 const shell=new Set(CORE.map(name=>new URL(name,BASE).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -15,18 +15,18 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
    if(file&&(file.redirected||/text\/html/i.test(file.headers?.get('Content-Type')||'')))throw Error('Recurso no disponible.');
   }
   const home=await cache.match('./');
-  if(home&&!(await home.text()).includes('app-v2.js?v=20261213-r6'))throw Error('La portada pertenece a otra entrega.');
-  const catalog=await cache.match('assets/catalogo.json?v=20261213-r6');
+  if(home&&!(await home.text()).includes('app-v2.js?v=20261214-r1'))throw Error('La portada pertenece a otra entrega.');
+  const catalog=await cache.match('assets/catalogo.json?v=20261214-r1');
   if(catalog&&!(await catalog.json()).documents?.length)throw Error('Catálogo incompleto.');
-  const code=await cache.match('app-v2.js?v=20261213-r6');
-  if(code&&!(await code.text()).includes('assets/catalogo.json?v=20261213-r6'))throw Error('Catálogo y aplicación de distintas entregas.');
+  const code=await cache.match('app-v2.js?v=20261214-r1');
+  if(code&&!(await code.text()).includes('assets/catalogo.json?v=20261214-r1'))throw Error('Catálogo y aplicación de distintas entregas.');
  }catch(error){await caches.delete(CACHE);throw error;}
  await self.skipWaiting();
 })()));
 // Una actualización de la interfaz no debe borrar los documentos que siguen vigentes.
 async function transfer(old,current) {
  const previous=await old.match('assets/catalogo.json',{ignoreSearch:true});
- const next=await current.match('assets/catalogo.json?v=20261213-r6');
+ const next=await current.match('assets/catalogo.json?v=20261214-r1');
  if(!previous||!next)return;
  const known=new Map((await previous.json()).documents.map(d=>[d.file,d.sha256]));
  for(const d of (await next.json()).documents) {
@@ -87,49 +87,101 @@ self.addEventListener('fetch',event=>{
   return Response.error();
  })());
 });
+// El plazo se aplica al silencio de la red, no a la colección completa.
+// Los archivos de esta edición se validan antes de incorporarlos a la caché.
+const NETWORK_IDLE_MS=90000;
+async function download(file,notify){
+ const controller=new AbortController();
+ let timer,reported=0;
+ const reset=()=>{
+  clearTimeout(timer);
+  timer=setTimeout(()=>controller.abort(),NETWORK_IDLE_MS);
+ };
+ try{
+  reset();
+  const result=await fetch(file,{cache:'no-cache',signal:controller.signal});
+  if(result.status!==200||result.redirected||/text\/html/i.test(result.headers.get('Content-Type')||'')){
+   controller.abort();throw Error('Respuesta inesperada.');
+  }
+  const reader=result.body?.getReader();
+  if(!reader)return result;
+  const parts=[];
+  let received=0;
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done)break;
+   if(!value.byteLength)continue;
+   reset();parts.push(value);received+=value.byteLength;
+   if(Date.now()-reported>=1500){reported=Date.now();notify(received);}
+  }
+  if(!received)throw Error('Archivo vacío.');
+  // El cuerpo ya se decodificó. No conservar el encabezado de compresión.
+  const headers=new Headers(result.headers);
+  headers.delete('Content-Encoding');headers.set('Content-Length',String(received));
+  return new Response(new Blob(parts),{headers});
+ }finally{clearTimeout(timer);}
+}
+
+// La misma instalación puede estar abierta en más de una pestaña.
+let savingDocuments=false;
 self.addEventListener('message',event=>{
  if(event.data?.type!=='CACHE_DOCUMENTS')return;
+ const port=event.ports[0];
+ const send=data=>{try{port?.postMessage(data);}catch{/* Se cerró la pestaña que inició el guardado. */}};
+ if(savingDocuments){send({ok:false,error:'Ya hay un guardado en curso. Espere a que termine antes de reintentar.'});return;}
+ if(event.data.edition&&event.data.edition!==CACHE){send({ok:false,error:'La aplicación se actualizó. Vuelva a abrirla antes de guardar.'});return;}
+ savingDocuments=true;
  event.waitUntil((async()=>{
-  const port=event.ports[0];
-  const files=[...new Set(event.data.files||[])].filter(file=>/^assets\/[a-zA-Z0-9/_-]+\.pdf$/.test(file));
   try{
+   const files=[...new Set(event.data.files||[])];
+   if(!files.length||files.some(file=>!/^assets\/[a-zA-Z0-9/_-]+\.pdf$/.test(file)))throw Error('Lista de documentos no válida.');
    const cache=await caches.open(CACHE);
-   port?.postMessage({stage:'viewer'});
-   const manifestResponse=await cache.match(VIEWER_MANIFEST)||await fetch(VIEWER_MANIFEST);
-   if(!manifestResponse.ok)throw Error('Falta el visor PDF.');
+   const catalog=await cache.match('assets/catalogo.json?v=20261214-r1');
+   if(!catalog&&event.data.edition)throw Error('Catálogo no disponible.');
+   const hashes=new Map(catalog?(await catalog.json()).documents.map(d=>[d.file,d.sha256]):[]);
+   if(catalog&&files.some(file=>!hashes.get(file)))throw Error('Documento no incluido en el catálogo.');
+   const activity=(part,index,total,bytes)=>{
+    if(event.data.edition)send({stage:'transfer',part,index,total,bytes});
+   };
+   send({stage:'viewer'});
+   const manifestResponse=await cache.match(VIEWER_MANIFEST);
+   if(!manifestResponse?.ok)throw Error('Falta el visor PDF.');
    const manifest=await manifestResponse.json();
    const viewerFiles=[...new Set(manifest.files||[])].filter(file=>/^assets\/pdfjs\/[a-zA-Z0-9_.-]+$/.test(file));
    if(!viewerFiles.includes('assets/pdfjs/pdf.mjs')||!viewerFiles.includes('assets/pdfjs/pdf.worker.mjs'))throw Error('Visor PDF incompleto.');
-   // Al reanudar una descarga, las bibliotecas completas no necesitan otra transferencia.
-   for(const file of viewerFiles){
+   for(const [index,file] of viewerFiles.entries()){
     if((await cache.match(file))?.status===200)continue;
-    await cache.add(file);
-    const saved=await cache.match(file);
-    if(saved&&(saved.redirected||/text\/html/i.test(saved.headers?.get('Content-Type')||''))){
+    const update=bytes=>activity('viewer',index+1,viewerFiles.length,bytes);
+    update(0);
+    if(typeof AbortController==='undefined'){
+     await cache.add(file);
+     const saved=await cache.match(file);
+     if(saved&&(saved.redirected||/text\/html/i.test(saved.headers?.get('Content-Type')||''))){
       await cache.delete(file);throw Error('No se pudo guardar el visor.');
-    }
+     }
+    }else await cache.put(file,await download(file,update));
    }
    let count=0;
-   const catalog=await cache.match('assets/catalogo.json?v=20261213-r6');
-   const hashes=new Map(catalog?(await catalog.json()).documents.map(d=>[d.file,d.sha256]):[]);
    for(const file of files){
     const expected=hashes.get(file);
     if(expected){
      const previous=await cache.match(file);
      if(previous?.headers.get('X-Verified-SHA256')!==expected){
-      const result=await fetch(file,{cache:'no-cache'});
-      if(!result.ok)throw Error('No se pudo guardar el documento.');
+      const update=bytes=>activity('document',count+1,files.length,bytes);
+      update(0);
+      const result=await download(file,update);
       const bytes=await result.arrayBuffer();
       const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
       if(digest!==expected)throw Error('La copia recibida no corresponde a la edición actual.');
       await cache.put(file,new Response(bytes,{headers:{'Content-Type':'application/pdf','Content-Length':String(bytes.byteLength),'X-Saved-At':String(Date.now()),'X-Verified-SHA256':digest}}));
      }
-    }else if(catalog)throw Error('Documento no incluido en el catálogo.');
-    else await cache.add(file);
-    count++;port?.postMessage({progress:count,total:files.length});
+    }else await cache.add(file);
+    count++;send({progress:count,total:files.length});
    }
-   port?.postMessage({ok:true,count});
-  }
-  catch{port?.postMessage({ok:false,error:'No se guardaron todos los documentos. Compruebe la conexión y el espacio del dispositivo.'});}
+   send({ok:true,count});
+  }catch(error){
+   const reason=error.name==='QuotaExceededError'?'Falta espacio en el dispositivo.':error.name==='AbortError'?'La descarga dejó de recibir datos.':'No se completó el guardado. Compruebe la conexión y el espacio disponible.';
+   send({ok:false,error:reason+' Vuelva a pulsar Guardar para continuar con los archivos que falten.'});
+  }finally{savingDocuments=false;}
  })());
 });

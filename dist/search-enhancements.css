@@ -5,6 +5,11 @@
 #search-scopes button[aria-pressed=true]{background:#155478;color:white;border-color:#155478}
 #search-scopes .version-match{width:100%;display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px;color:var(--ink)}
 #search-scopes button.scope-reset{border-color:transparent;text-decoration:underline;background:none}
+#search-scopes .active-filters{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;width:100%;gap:4px 12px;padding:4px 10px;color:var(--ap-ink,#123956);background:var(--ap-paper,#f1f8fc);border:1px solid var(--ap-border,#b0cedd);border-radius:8px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+#search-scopes .active-filters span{font-weight:600}
+#search-scopes .active-filters .scope-reset{min-height:44px;max-width:100%;text-underline-offset:3px}
+.ficha-card .match-detail{font-size:14px;font-weight:600;line-height:1.45;color:#155374;background:#e9f4fa;border-radius:7px;padding:7px 10px;margin:5px 0 9px;overflow-wrap:anywhere}
+html[data-theme="dark"] .ficha-card .match-detail,html[data-theme="dark"] #search-scopes .active-filters{color:#c5e8fa;background:#183c56}
 #cards .match-detail,.code-entry .match-detail,.requested-version{font-size:13px;font-weight:600;line-height:1.4;color:#155374;background:#e9f4fa;border-radius:7px;padding:7px 10px;margin:5px 0 9px;overflow-wrap:anywhere}
 .code-entry .match-detail{width:fit-content}
 .hospital-scope-filter:has(#service-filter){display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1.25fr);align-items:center;gap:8px 12px}

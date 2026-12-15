@@ -9,7 +9,7 @@
  const banner=document.createElement('div');
  banner.className='network-hint';banner.hidden=true;banner.setAttribute('role','status');
  document.querySelector('main')?.prepend(banner);
- const key='epss-hospitales-dripssha-20261215-r5';
+ const key='epss-hospitales-dripssha-20261215-r6';
  const here=new URL('./',document.baseURI);
  const stamp=date=>new Intl.DateTimeFormat('es-CR',{dateStyle:'short',timeStyle:'short',hour12:false,timeZone:'America/Costa_Rica'}).format(date);
  const detail=document.getElementById('detail-body');
@@ -106,7 +106,7 @@
      manifest??=await (await cache.match('assets/pdfjs/asset-manifest.json')).json();
      const ready=manifest.files.every(downloaded);
      if(!files){
-       const catalog=await (await cache.match('assets/catalogo.json?v=20261215-r5')).json();
+       const catalog=await (await cache.match('assets/catalogo.json?v=20261215-r6')).json();
        files=[...new Set(catalog.documents.map(d=>d.file))];
      }
      const saved=files.filter(downloaded);

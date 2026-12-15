@@ -1,7 +1,7 @@
 'use strict';
-const CACHE='epss-hospitales-dripssha-20261214-r4';
+const CACHE='epss-hospitales-dripssha-20261215-r5';
 const VIEWER_MANIFEST='assets/pdfjs/asset-manifest.json';
-const CORE=['mobile.css','mobile.css?v=20261214-r4','theme.css','theme.css?v=20261214-r4','theme.js','theme.js?v=20261214-r4','local-documents.js','local-documents.js?v=20261214-r4','ficha-tools.css','ficha-tools.css?v=20261214-r4','search-enhancements.css','search-enhancements.css?v=20261214-r4','ficha-tools.js','ficha-tools.js?v=20261214-r4','./','index.html','styles.css','full-reader.js','full-reader.js?v=20261214-r4','document-viewer.js','document-viewer.js?v=20261214-r4','document-viewer.css','document-viewer.css?v=20261214-r4','app-v2.js','manifest.webmanifest','assets/icon.svg','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/social-preview.png','assets/catalogo.json?v=20261214-r4','assets/config.json','styles.css?v=20261214-r4','app-v2.js?v=20261214-r4',VIEWER_MANIFEST];
+const CORE=['mobile.css','mobile.css?v=20261215-r5','theme.css','theme.css?v=20261215-r5','theme.js','theme.js?v=20261215-r5','local-documents.js','local-documents.js?v=20261215-r5','ficha-tools.css','ficha-tools.css?v=20261215-r5','search-enhancements.css','search-enhancements.css?v=20261215-r5','ficha-tools.js','ficha-tools.js?v=20261215-r5','./','index.html','styles.css','full-reader.js','full-reader.js?v=20261215-r5','document-viewer.js','document-viewer.js?v=20261215-r5','document-viewer.css','document-viewer.css?v=20261215-r5','app-v2.js','manifest.webmanifest','assets/icon.svg','assets/icon-180.png','assets/icon-192.png','assets/icon-512.png','assets/social-preview.png','assets/catalogo.json?v=20261215-r5','assets/config.json','styles.css?v=20261215-r5','app-v2.js?v=20261215-r5',VIEWER_MANIFEST];
 const BASE=new URL('./',self.location.href);
 const shell=new Set(CORE.map(name=>new URL(name,BASE).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
@@ -31,11 +31,11 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
    if(file&&(file.redirected||/text\/html/i.test(file.headers?.get('Content-Type')||'')))throw Error('Recurso no disponible.');
   }
   const home=await cache.match('./');
-  if(home&&!(await home.text()).includes('app-v2.js?v=20261214-r4'))throw Error('La portada pertenece a otra entrega.');
-  const catalog=await cache.match('assets/catalogo.json?v=20261214-r4');
+  if(home&&!(await home.text()).includes('app-v2.js?v=20261215-r5'))throw Error('La portada pertenece a otra entrega.');
+  const catalog=await cache.match('assets/catalogo.json?v=20261215-r5');
   if(catalog&&!(await catalog.json()).documents?.length)throw Error('Catálogo incompleto.');
-  const code=await cache.match('app-v2.js?v=20261214-r4');
-  if(code&&!(await code.text()).includes('assets/catalogo.json?v=20261214-r4'))throw Error('Catálogo y aplicación de distintas entregas.');
+  const code=await cache.match('app-v2.js?v=20261215-r5');
+  if(code&&!(await code.text()).includes('assets/catalogo.json?v=20261215-r5'))throw Error('Catálogo y aplicación de distintas entregas.');
  }catch(error){await caches.delete(CACHE);throw error;}
  finally{if(staged)await caches.delete(initial).catch(()=>{});}
  await self.skipWaiting();
@@ -43,7 +43,7 @@ self.addEventListener('install',event=>event.waitUntil((async()=>{
 // Una actualización de la interfaz no debe borrar los documentos que siguen vigentes.
 async function transfer(old,current) {
  const previous=await old.match('assets/catalogo.json',{ignoreSearch:true});
- const next=await current.match('assets/catalogo.json?v=20261214-r4');
+ const next=await current.match('assets/catalogo.json?v=20261215-r5');
  if(!previous||!next)return;
  const known=new Map((await previous.json()).documents.map(d=>[d.file,d.sha256]));
  for(const d of (await next.json()).documents) {
@@ -161,7 +161,7 @@ self.addEventListener('message',event=>{
    const files=[...new Set(event.data.files||[])];
    if(!files.length||files.some(file=>!/^assets\/[a-zA-Z0-9/_-]+\.pdf$/.test(file)))throw Error('Lista de documentos no válida.');
    const cache=await caches.open(CACHE);
-   const catalog=await cache.match('assets/catalogo.json?v=20261214-r4');
+   const catalog=await cache.match('assets/catalogo.json?v=20261215-r5');
    if(!catalog&&event.data.edition)throw Error('Catálogo no disponible.');
    const hashes=new Map(catalog?(await catalog.json()).documents.map(d=>[d.file,d.sha256]):[]);
    if(catalog&&files.some(file=>!hashes.get(file)))throw Error('Documento no incluido en el catálogo.');

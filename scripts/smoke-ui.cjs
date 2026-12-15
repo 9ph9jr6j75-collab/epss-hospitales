@@ -23,7 +23,7 @@ async function run(){
     if(u.origin!=='https://demo.test'||!file.startsWith(dist+path.sep)||!/\.(?:html|css|js|json|webmanifest)$/.test(file)||!fs.existsSync(file))return route.abort();
     return route.fulfill({path:file});
    });
-   await page.goto('https://demo.test/#evaluacion');
+   await page.goto('https://demo.test/');
    await page.waitForSelector('#cards .ficha-card');
    const check=(test,label)=>{if(!test)failures.push(width+'px '+label)};
    const noOverflow=()=>page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1);
@@ -38,13 +38,57 @@ async function run(){
     check(!undersized.length,kind+' controles pequeños '+undersized.join(','));
    };
    await targets('Inicio');
+   if(!hospital){
+    // A01 parte de la portada sin un filtro impuesto por la dirección.
+    await page.locator('#search').fill('DM2');
+    const visibleCodes=()=>page.locator('#cards .ficha-card:visible').evaluateAll(els=>els.map(el=>el.dataset.id));
+    const jump=async key=>page.locator('#search-scopes [data-result-view="'+key+'"]').click();
+    const initial=await visibleCodes();
+    check(initial.length===21&&new Set(initial).size===21,'DM2 al entrar mostró '+initial.length+' tarjetas');
+    check(initial.includes('06-01-2.1')&&!initial.includes('06-01-2.0'),'edición inicial DM2');
+    await jump('evaluacion');
+    const evaluation=await visibleCodes();
+    await jump('complementarios');
+    const support=await visibleCodes();
+    check(evaluation.length===7&&support.length===14,'listas por sección DM2');
+    check([...evaluation,...support].every(code=>initial.includes(code)),'faltan tarjetas al entrar');
+    if(await page.locator('[data-result-view="todas"]').count()){
+     await jump('todas');
+     assert.deepEqual(await visibleCodes(),initial);
+    }else check(false,'no se puede volver a Todas');
+    await jump('evaluacion');
+   }
    await page.locator('#search').fill('diabtes');
    check(await page.locator('[data-suggest="diabetes"]').count()===1,'sin sugerencia para diabtes');
    await targets('Sugerencia');
+   check(await page.inputValue('#search')==='diabtes','se cambió la consulta sin autorización');
+   await page.locator('[data-suggest="diabetes"]').click();
+   check(await page.inputValue('#search')==='diabetes','la sugerencia no se aplicó al pulsarla');
+   check(await page.locator('[data-suggest]').count()===0,'sugiere un cambio aun con la palabra correcta');
+   if(hospital)check(await page.locator('#search-scopes [data-result-view="complementarios"] b').innerText()==='1','diabetes sin su ficha complementaria');
    await page.locator('#search').fill('DM2');
    if(hospital){
     check((await page.locator('#cards').innerText()).includes('Áreas de Salud'),'sin orientación para DM2');
+    await page.locator('#topic-chips button:not([data-topic="all"])').first().click();
+    check((await page.innerText('#cards')).includes('con estos filtros'),'H04 no distingue el tema sin coincidencias');
+    await page.locator('#topic-chips [data-topic="all"]').click();
+    check(await page.inputValue('#search')==='DM2'&&(await page.innerText('#cards')).includes('Áreas de Salud'),'H04 perdió la consulta');
+    await page.fill('#search','diabetes tipo II');
+    check(!(await page.locator('#cards .ficha-card').count())&&(await page.innerText('#cards')).includes('Áreas de Salud'),'orientación de primer nivel');
+    await page.fill('#search','06-01-9.9');
+    check(!(await page.locator('[data-suggest]').count()),'sugirió otro código');
+    await page.fill('#search','15-04-1.0');
+    check(!(await page.locator('#cards [data-id="15-04-1.0"]').count()),'15-04-1.0 en evaluación');
+    await page.locator('#search-scopes [data-result-view="complementarios"]').click();
+    check(/de apoyo/i.test(await page.innerText('#cards [data-id="15-04-1.0"]')),'15-04-1.0 sin rotular');
+    await page.locator('#cards [data-open="15-04-1.0"]').click();
+    await page.waitForSelector('#detail-modal .detail-title');
+    check((await page.innerText('#detail-body')).includes('15-04-1.0'),'ficha abierta incorrecta');
+    await page.goBack();
+    await page.locator('#detail-modal').waitFor({state:'hidden'});
+    await page.locator('#search-scopes [data-result-view="evaluacion"]').click();
     await page.locator('#search').fill('mamografía');
+    check(!!(await page.locator('#cards [data-id="09-03-3.0"]').count()),'sin mamografía en evaluación');
    }else{
     check(await page.locator('#cards .ficha-card').count()===7,'evaluación DM2');
     check(await page.locator('#cards [data-id="06-01-2.1"]').count()===1,'vigente 2027');
@@ -54,6 +98,9 @@ async function run(){
     check(await page.locator('#cards [data-id="06-01-2.1"]').count()===0,'vigente en MR 2026');
     check((await page.locator('#search-scopes').innerText()).includes('2026'),'MR sin período en búsqueda');
     check(await page.evaluate(()=>usage.results.search===21),'total entre versiones DM2');
+    await page.fill('#search','06-01-2.0');
+    check((await page.innerText('#search-scopes')).includes('Versión histórica'),'06-01-2.0 sin aviso histórico');
+    await page.fill('#search','DM2');
    }
    await page.locator('#cards .card-title-button').first().click();
    await page.waitForSelector('#detail-modal .detail-title');
@@ -61,6 +108,11 @@ async function run(){
    await targets('Ficha');
    await page.locator('#close-detail').click();
    await page.evaluate(()=>document.querySelector('button[data-view="codigos"]').click());
+   for(const text of ['D50','CIE-10:D50','CIE-10: D50']){
+    await page.locator('#code-search').fill(text);
+    const count=await page.locator('#code-count').innerText();
+    check(count.includes((hospital?6:7)+' referencias'),text+' → '+count);
+   }
    await page.locator('#code-search').fill(hospital?'I21':'E11');
    await targets('CIE-10');
    await page.evaluate(()=>document.querySelector('button[data-view="fuentes"]').click());

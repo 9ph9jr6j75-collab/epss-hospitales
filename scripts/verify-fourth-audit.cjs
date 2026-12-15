@@ -27,7 +27,7 @@ function references(input){
 }
 const expected=references('D50');
 test('Referencias de D50 verificadas',()=>assert.equal(expected.length,hospital?6:7));
-for(const input of ['CIE 10 D50','CIE-10  D50','CIE10 D50','CIE-10D50','CIE10D50','CIE 10D50','cie\u00a010\tD50']){
+for(const input of ['CIE-10:D50','CIE-10: D50','cie 10 :  d50','CIE 10 D50','CIE-10  D50','CIE10 D50','CIE-10D50','CIE10D50','CIE 10D50','cie\u00a010\tD50']){
  test(input,()=>assert.deepEqual(references(input),expected));
 }
 test('La búsqueda conserva el apartado en la estrella y en la apertura de cada tarjeta',()=>{

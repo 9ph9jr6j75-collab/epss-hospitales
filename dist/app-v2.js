@@ -132,7 +132,7 @@ function wordMatch(field,t) {
 }
 function parseQuery(value) {
   const raw=cleanCode(value);
-  const parts=raw.replace(/^(?:C[ÓO]DIGO |INDICADOR |CIE-?10 |EPSS )+(?=[A-Z]?\d{2})/,'').split(/\s+/).filter(Boolean);
+  const parts=raw.replace(/^(?:C[ÓO]DIGO\s+|INDICADOR\s+|CIE[\s-]*10\s*|EPSS\s+)+(?=[A-Z]?\d{2})/,'').split(/\s+/).filter(Boolean);
   const id=parts.find(t=>asIndicator(t)||/^\d{5,}[A-Z]?$/.test(t));
   const rest=parts.filter(t=>t!==id);
   if(!id&&raw.includes('-')&&cieParts(raw).every(part=>part.length<=2&&part.every(Boolean)))return {raw,cie:raw,terms:[]};
@@ -581,9 +581,36 @@ function renderScope(isComp){
  node.innerHTML=support?'<details><summary>'+title+'</summary>'+explanation+'</details>':
   '<p>El ámbito de cada ficha depende del nivel y los servicios del hospital.</p>';
 }
+// Las entradas antiguas conservan la ficha de grupo. Un apartado elegido tiene
+// su propia clave, la misma que se utiliza para enlazar y compartir.
+function bookmarkKey(item,requested){
+ const section=requested&&officialCodes(item).find(c=>sameIndicator(c,requested));
+ return linkId(item,section);
+}
+// Solo se retienen claves del catálogo local, nunca texto de búsqueda.
+const bookmarkItems=new Map();
+function bookmarkItem(id){
+ if(bookmarkItems.has(id))return bookmarkItems.get(id);
+ const item=resolveItem(id);
+ if(item)bookmarkItems.set(id,item);
+ return item;
+}
+function restoreBookmarks(){
+ function keys(values){
+  const found=new Set();
+  for(const id of values){
+   const item=typeof id==='string'&&resolveItem(id);
+   if(item)found.add(bookmarkKey(item,id));
+  }
+  return found;
+ }
+ favorites=keys(favorites);
+ recent=[...keys(recent)].slice(0,8);
+}
 function card(item,q=null){
- const fav=favorites.has(item.id);
- return `<article class="ficha-card ${item.kind==='complementary'?'complementary-card':'principal-card'}" data-id="${esc(item.id)}" data-family="${esc(item.categoryId)}" style="--topic:${COLOR[item.categoryId]||'#536875'};--topic-tint:${TINT[item.categoryId]||'#EEF3F5'}"><div class="card-top"><span class="code">${esc(codesLabel(item,q?.id,true))}</span><button class="favorite-btn ${fav?'saved':''}" data-favorite="${esc(item.id)}" aria-label="${fav?'Quitar de':'Guardar en'} favoritas: ${esc(item.title)}" aria-pressed="${fav}">${svg('star')}</button></div><span class="card-type-label">${hospitalLabel(item).toUpperCase()}</span><div class="card-badges">${statusPill(item)}${item.historical?'<span class="pill">Histórica</span>':''}</div><span class="topic-label"><span class="topic-dot"></span>${esc(item.category)}</span><h3><button type="button" class="card-title-button" data-open="${esc(item.id)}">${esc(item.title)}</button></h3>${badgeForResult(item,q)}<p>${esc(short(item.population||item.requiredActions))}</p>${item.changes?.length?`<span class="change-pill">${svg('refresh')} Modificación incorporada</span>`:''}<div class="card-footer"><div><span class="meta-label">${item.kind==='evaluation'?'META DE LA FICHA PUBLICADA':'USO EN LA CONSULTA'}</span><span class="meta-value">${esc(item.kind==='evaluation'?short(item.target||'Consultar ficha',90):'Análisis y seguimiento')}</span></div><span class="card-open">${svg('arrow')}</span></div></article>`;
+ const key=bookmarkKey(item,q?.id);
+ const fav=favorites.has(key);
+ return `<article class="ficha-card ${item.kind==='complementary'?'complementary-card':'principal-card'}" data-id="${esc(key)}" data-family="${esc(item.categoryId)}" style="--topic:${COLOR[item.categoryId]||'#536875'};--topic-tint:${TINT[item.categoryId]||'#EEF3F5'}"><div class="card-top"><span class="code">${esc(codesLabel(item,q?.id,true))}</span><button class="favorite-btn ${fav?'saved':''}" data-favorite="${esc(key)}" aria-label="${fav?'Quitar de':'Guardar en'} favoritas: ${esc(item.title)}" aria-pressed="${fav}">${svg('star')}</button></div><span class="card-type-label">${hospitalLabel(item).toUpperCase()}</span><div class="card-badges">${statusPill(item)}${item.historical?'<span class="pill">Histórica</span>':''}</div><span class="topic-label"><span class="topic-dot"></span>${esc(item.category)}</span><h3><button type="button" class="card-title-button" data-open="${esc(key)}">${esc(item.title)}</button></h3>${badgeForResult(item,q)}<p>${esc(short(item.population||item.requiredActions))}</p>${item.changes?.length?`<span class="change-pill">${svg('refresh')} Modificación incorporada</span>`:''}<div class="card-footer"><div><span class="meta-label">${item.kind==='evaluation'?'META DE LA FICHA PUBLICADA':'USO EN LA CONSULTA'}</span><span class="meta-value">${esc(item.kind==='evaluation'?short(item.target||'Consultar ficha',90):'Análisis y seguimiento')}</span></div><span class="card-open">${svg('arrow')}</span></div></article>`;
 }
 function renderTopics(){const ids=Object.keys(categories).sort(familySort).filter(id=>all.some(x=>x.categoryId===id));$('#side-topics').innerHTML=ids.map(id=>`<button data-topic="${id}"><span class="topic-dot" style="--topic:${COLOR[id]}"></span>${esc(categories[id])}</button>`).join('');$('#topic-chips').innerHTML='<button class="chip active" data-topic="all">Todos los temas</button>'+ids.map(id=>`<button class="chip" data-topic="${id}" style="--topic:${COLOR[id]};--topic-tint:${TINT[id]}">${esc(categories[id])}</button>`).join('');}
 function renderCatalog(){
@@ -604,7 +631,13 @@ function renderCatalog(){
  usage.refresh();
  $$('[data-topic]').forEach(b=>b.classList.toggle('active',b.dataset.topic===activeTopic));
 }
-function renderFavorites(){const selected=[...all,...archived].filter(x=>favorites.has(x.id));$('#favorites-count').textContent=selected.length;$('#favorite-cards').innerHTML=selected.length?selected.map(card).join(''):'<div class="empty-state"><h2>Sus fichas frecuentes, aquí</h2><p>Toque la estrella para guardarla en este dispositivo.</p></div>';const last=recent.map(resolveItem).filter(Boolean);$('#recent-section').classList.toggle('hidden',!last.length);$('#recent-cards').innerHTML=last.map(card).join('');}
+function renderFavorites(){
+ const render=id=>card(bookmarkItem(id),{id});
+ $('#favorites-count').textContent=favorites.size;
+ $('#favorite-cards').innerHTML=favorites.size?[...favorites].map(render).join(''):'<div class="empty-state"><h2>Sus fichas frecuentes, aquí</h2><p>Toque la estrella para guardarla en este dispositivo.</p></div>';
+ $('#recent-section').classList.toggle('hidden',!recent.length);
+ $('#recent-cards').innerHTML=recent.map(render).join('');
+}
 function toggleFavorite(id){
   const item=resolveItem(id);if(!item)return;
   const added=!favorites.has(id),focused=document.activeElement;
@@ -728,10 +761,11 @@ function openFicha(id,opt={}){
  const queryInput=isCatalog()?$('#search'):activeView==='codigos'?$('#code-search'):null;
  const requested=opt.requested||(!replacing&&queryInput?parseQuery(queryInput.value).id:'')||id;
  const selectedCode=officialCodes(item).find(c=>sameIndicator(c,requested))||'';
+ const key=linkId(item,selectedCode);
  const versionMessage=requestedVersion(item,requested);
- const panel=$('#detail-modal .detail-panel');panel.style.setProperty('--topic',COLOR[item.categoryId]||'#536875');panel.style.setProperty('--topic-tint',TINT[item.categoryId]||'#DFE6EB');panel.dataset.family=item.categoryId;if(!replacing)lastFocus=document.activeElement;activeId=item.id;detailMode='resumen';recent=[item.id,...recent.filter(v=>v!==item.id)].slice(0,8);persist();if(activeView!=='favoritas')renderFavorites();$('#detail-category').textContent=`${item.category} · Hospitales`;$('#detail-category').classList.add('detail-family');$('#detail-category').style.setProperty('--topic',COLOR[item.categoryId]);$('#detail-category').style.setProperty('--topic-tint',TINT[item.categoryId]);
+ const panel=$('#detail-modal .detail-panel');panel.style.setProperty('--topic',COLOR[item.categoryId]||'#536875');panel.style.setProperty('--topic-tint',TINT[item.categoryId]||'#DFE6EB');panel.dataset.family=item.categoryId;if(!replacing)lastFocus=document.activeElement;activeId=item.id;detailMode='resumen';recent=[key,...recent.filter(v=>v!==key)].slice(0,8);persist();if(activeView!=='favoritas')renderFavorites();$('#detail-category').textContent=`${item.category} · Hospitales`;$('#detail-category').classList.add('detail-family');$('#detail-category').style.setProperty('--topic',COLOR[item.categoryId]);$('#detail-category').style.setProperty('--topic-tint',TINT[item.categoryId]);
  const changes=(item.changes||[]).map(asText);
- $('#detail-body').innerHTML=`<div class="detail-badges"><span class="pill">${hospitalLabel(item)}</span>${item.sourcePage>1?'<span class="status-badge source-origin-badge">Fuente: diseño general</span>':''}</div><div class="detail-code">${esc(codesLabel(item,selectedCode,true))}</div><h2 class="detail-title" id="detail-title">${esc(item.title)}</h2>${editionNotice(item)}${versionMessage?'<div class="requested-version">'+esc(versionMessage)+'</div>':''}<p class="source-meta">${esc(item.sourceLabel)} · ${esc((item.levels||[]).join(' / '))}</p>${applicabilityPanel(item)}${listBlock('Precisiones del documento fuente',item.fullSourceNotes,'source-scope-notes')}<div class="detail-actions"><button class="btn ghost" data-favorite="${esc(item.id)}" aria-pressed="${favorites.has(item.id)}">${svg('star')}${favorites.has(item.id)?'Guardada':'Guardar ficha'}</button><button class="icon-btn" data-copy="${esc(linkId(item,selectedCode))}" aria-label="Copiar enlace" title="Copiar enlace de esta ficha">${svg('copy')}</button><button class="icon-btn" data-print aria-label="Imprimir o compartir PDF original">${svg('print')}</button><a class="btn primary" href="${sourceUrl(item)}" target="_blank" rel="noopener" data-pdf="${esc(item.id)}" data-end-page="${esc(item.sourceEndPage||'')}">${item.sourcePage>1?'PDF fuente':'PDF original'} ${svg('arrow')}</a></div>${recordingRequirements(item)}<div class="detail-mode-switch reading-switch" role="group" aria-label="Versión de consulta"><button data-detail-mode="resumen" class="active" aria-pressed="true"><b>Resumen</b><span>Requisitos de consulta</span></button><button data-detail-mode="full" aria-pressed="false"><b>Completa (Full)</b><span>Lectura completa</span></button></div>${changes.length?`<div class="integrated-changes"><b>${svg('refresh')} Modificaciones incorporadas</b><ul>${changes.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}<div id="detail-summary">${quickSummary(item)}</div><div id="detail-full" class="full-criteria hidden"><section class="detail-section"><h3>Ficha completa · ${esc(item.code||'complementaria')}</h3><p>Contenido íntegro de la ficha, organizado para leer en pantalla. El documento fuente conserva la presentación original.</p>${renderFullDocument(item.fullText,{metadata:item.fullMetadata,sourceFile:item.sourceFile,pages:item.fullReadingPages})}</section>${item.legacyReference?`<details class="original-text"><summary>${esc(item.legacyReference.title)} · ${esc(item.legacyReference.code)}</summary><p>${esc(item.legacyReference.note)}</p><a class="source-link" href="${item.legacyReference.file}#page=${item.legacyReference.page}" target="_blank" rel="noopener">Abrir referencia anterior</a><pre>${esc(item.legacyReference.fullText)}</pre></details>`:''}</div>${fichaCodes(item)}${relatedPanel(item)}${sourceLinks(item)}<p class="feedback-inline"><a data-feedback href="${esc(feedbackHref(item,selectedCode))}">Reportar un error o proponer una mejora de esta ficha</a></p><p class="detail-footnote">Fichas técnicas EPSS 2024-2028. Para indicaciones asistenciales, consulte el protocolo clínico aplicable. <button class="text-link" data-view="fuentes">Fuentes</button></p>`;
+ $('#detail-body').innerHTML=`<div class="detail-badges"><span class="pill">${hospitalLabel(item)}</span>${item.sourcePage>1?'<span class="status-badge source-origin-badge">Fuente: diseño general</span>':''}</div><div class="detail-code">${esc(codesLabel(item,selectedCode,true))}</div><h2 class="detail-title" id="detail-title">${esc(item.title)}</h2>${editionNotice(item)}${versionMessage?'<div class="requested-version">'+esc(versionMessage)+'</div>':''}<p class="source-meta">${esc(item.sourceLabel)} · ${esc((item.levels||[]).join(' / '))}</p>${applicabilityPanel(item)}${listBlock('Precisiones del documento fuente',item.fullSourceNotes,'source-scope-notes')}<div class="detail-actions"><button class="btn ghost" data-favorite="${esc(key)}" aria-pressed="${favorites.has(key)}">${svg('star')}${favorites.has(key)?'Guardada':'Guardar ficha'}</button><button class="icon-btn" data-copy="${esc(linkId(item,selectedCode))}" aria-label="Copiar enlace" title="Copiar enlace de esta ficha">${svg('copy')}</button><button class="icon-btn" data-print aria-label="Imprimir o compartir PDF original">${svg('print')}</button><a class="btn primary" href="${sourceUrl(item)}" target="_blank" rel="noopener" data-pdf="${esc(item.id)}" data-end-page="${esc(item.sourceEndPage||'')}">${item.sourcePage>1?'PDF fuente':'PDF original'} ${svg('arrow')}</a></div>${recordingRequirements(item)}<div class="detail-mode-switch reading-switch" role="group" aria-label="Versión de consulta"><button data-detail-mode="resumen" class="active" aria-pressed="true"><b>Resumen</b><span>Requisitos de consulta</span></button><button data-detail-mode="full" aria-pressed="false"><b>Completa (Full)</b><span>Lectura completa</span></button></div>${changes.length?`<div class="integrated-changes"><b>${svg('refresh')} Modificaciones incorporadas</b><ul>${changes.map(c=>`<li>${esc(c)}</li>`).join('')}</ul></div>`:''}<div id="detail-summary">${quickSummary(item)}</div><div id="detail-full" class="full-criteria hidden"><section class="detail-section"><h3>Ficha completa · ${esc(item.code||'complementaria')}</h3><p>Contenido íntegro de la ficha, organizado para leer en pantalla. El documento fuente conserva la presentación original.</p>${renderFullDocument(item.fullText,{metadata:item.fullMetadata,sourceFile:item.sourceFile,pages:item.fullReadingPages})}</section>${item.legacyReference?`<details class="original-text"><summary>${esc(item.legacyReference.title)} · ${esc(item.legacyReference.code)}</summary><p>${esc(item.legacyReference.note)}</p><a class="source-link" href="${item.legacyReference.file}#page=${item.legacyReference.page}" target="_blank" rel="noopener">Abrir referencia anterior</a><pre>${esc(item.legacyReference.fullText)}</pre></details>`:''}</div>${fichaCodes(item)}${relatedPanel(item)}${sourceLinks(item)}<p class="feedback-inline"><a data-feedback href="${esc(feedbackHref(item,selectedCode))}">Reportar un error o proponer una mejora de esta ficha</a></p><p class="detail-footnote">Fichas técnicas EPSS 2024-2028. Para indicaciones asistenciales, consulte el protocolo clínico aplicable. <button class="text-link" data-view="fuentes">Fuentes</button></p>`;
  window.FichaTools?.mount({item, all, archived, documents, selectedCode});
  $('#detail-modal').classList.remove('hidden');document.body.classList.add('modal-open');panel.scrollTop=0;
  if(queryInput&&!replacing)highlightTerms('#detail-title,#detail-summary,#detail-full,.ficha-codes h3',parseQuery(queryInput.value));
@@ -838,7 +872,31 @@ async function requestInstall(){
  }catch{$('#install-status').textContent='No se pudo completar la solicitud. Siga las instrucciones de abajo para agregar la app.';}
  finally{installInProgress=false;syncInstallState();}
 }
-async function offline(){if(!('serviceWorker'in navigator)){$('#offline-btn').disabled=true;$('#offline-status').textContent='Este navegador no permite guardar la app sin conexión.';return;}try{const reg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});reg.update().catch(()=>{});}catch{$('#offline-status').textContent='No se pudo activar el guardado sin conexión en esta sesión.';}}
+// En una instalación limpia la página ya recibió los JSON de esta edición.
+// Entregar una copia temporal al instalador antes de registrar el servicio.
+// No intervenir en actualizaciones ni en la caché de una edición activa.
+const INITIAL_CACHE='inicio:epss-hospitales-dripssha-20261214-r3';
+function firstCopies(responses){
+ if(!navigator.serviceWorker||navigator.serviceWorker.controller||!('caches' in window))return [];
+ return responses.filter(r=>r.status===200&&!r.redirected).map(r=>r.clone());
+}
+async function offline(copies){if(!('serviceWorker'in navigator)){$('#offline-btn').disabled=true;$('#offline-status').textContent='Este navegador no permite guardar la app sin conexión.';return;}try{
+  if(copies.length){
+   try{
+    const existing=await navigator.serviceWorker.getRegistration();
+    if(!existing){
+     const cache=await caches.open(INITIAL_CACHE);
+     await Promise.all(copies.map(response=>cache.put(response.url,response)));
+    }
+   }catch{/* Sin caché temporal, el instalador obtiene su propia copia. */}
+  }
+  const reg=await navigator.serviceWorker.register('sw.js',{updateViaCache:'none'});
+  if(reg.active)reg.update().catch(()=>{});
+ }catch{
+  $('#offline-status').textContent='No se pudo activar el guardado sin conexión en esta sesión.';
+  if(copies.length)try{await caches.delete(INITIAL_CACHE);}catch{}
+ }
+}
 async function cacheDocuments(){
  const btn=$('#offline-btn');
  if(btn.disabled)return;
@@ -942,5 +1000,5 @@ window.addEventListener('hashchange',useHash);window.addEventListener('beforeins
 if(installDisplayMode?.addEventListener)installDisplayMode.addEventListener('change',syncInstallState);else installDisplayMode?.addListener?.(syncInstallState);
 window.addEventListener('pageshow',syncInstallState);document.addEventListener('visibilitychange',syncInstallState);syncInstallState();
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#install-modal').classList.contains('hidden'))closeInstall();else if(activeId)closeDetail();}if(e.key==='/'&&!e.target.matches('input,textarea,select')&&!document.body.classList.contains('modal-open')){e.preventDefault();if(!isCatalog())setView('evaluacion');$('#search').focus();}if(e.key==='Tab'&&document.body.classList.contains('modal-open')){const modal=!$('#install-modal').classList.contains('hidden')?$('#install-modal'):$('#detail-modal'),n=[...modal.querySelectorAll('button,a[href],input,select,summary,[tabindex="0"]')].filter(el=>!el.hidden&&!el.disabled&&el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden');if(!n.length)return;if(!modal.contains(document.activeElement)){e.preventDefault();n[0].focus();return;}if(e.shiftKey&&document.activeElement===n[0]){e.preventDefault();n.at(-1).focus();}else if(!e.shiftKey&&document.activeElement===n.at(-1)){e.preventDefault();n[0].focus();}}});
-async function init(){fillIcons();try{const response=await fetch('assets/catalogo.json?v=20261214-r2',{cache:'no-cache'});if(!response.ok)throw Error('No se pudo cargar el catálogo.');const c=await response.json();all=c.items;archived=c.archivedItems||[];categories=c.categories;documents=c.documents;window.EPSSDocumentViewer?.setCatalog?.(documents);docById=new Map(documents.map(d=>[d.id,d]));favorites=new Set([...favorites].map(resolveItem).filter(Boolean).map(x=>x.id));recent=recent.map(resolveItem).filter(Boolean).map(x=>x.id);codeEntries=all.flatMap(item=>(item.cie10||[]).map(e=>({...e,itemId:item.id,itemCode:item.code||'',itemTitle:item.title,categoryId:item.categoryId})));initTotals();enableSearch();renderTopics();renderFavorites();renderCodes();renderChanges();renderSources();useHash();offline();analytics();}catch(e){$('#cards').innerHTML=`<div class="empty-state"><h2>No se pudo abrir el catálogo</h2><p>Revise la conexión y vuelva a intentarlo. Los archivos guardados se conservan.</p><button class="btn" id="retry-catalog" type="button">Reintentar</button></div>`;$('#retry-catalog')?.addEventListener('click',()=>location.reload());$('#catalog-status').innerHTML=`${svg('info')}<div>El contenido no está disponible en esta sesión. Vuelva a cargar la app.</div>`;}}
+async function init(){fillIcons();try{const response=await fetch('assets/catalogo.json?v=20261214-r3',{cache:'no-cache'});if(!response.ok)throw Error('No se pudo cargar el catálogo.');const copies=firstCopies([response]);const c=await response.json();all=c.items;archived=c.archivedItems||[];categories=c.categories;documents=c.documents;window.EPSSDocumentViewer?.setCatalog?.(documents);docById=new Map(documents.map(d=>[d.id,d]));restoreBookmarks();codeEntries=all.flatMap(item=>(item.cie10||[]).map(e=>({...e,itemId:item.id,itemCode:item.code||'',itemTitle:item.title,categoryId:item.categoryId})));initTotals();enableSearch();renderTopics();renderFavorites();renderCodes();renderChanges();renderSources();useHash();offline(copies);analytics();}catch(e){$('#cards').innerHTML=`<div class="empty-state"><h2>No se pudo abrir el catálogo</h2><p>Revise la conexión y vuelva a intentarlo. Los archivos guardados se conservan.</p><button class="btn" id="retry-catalog" type="button">Reintentar</button></div>`;$('#retry-catalog')?.addEventListener('click',()=>location.reload());$('#catalog-status').innerHTML=`${svg('info')}<div>El contenido no está disponible en esta sesión. Vuelva a cargar la app.</div>`;}}
 init();

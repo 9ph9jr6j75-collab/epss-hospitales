@@ -65,3 +65,7 @@ La publicación de GitHub Pages comprueba el catálogo, el lector Full, las tabl
 Cada ficha muestra **Qué debe quedar registrado para evaluar este indicador** en ambas formas de lectura. Los CIE-10 son una parte de los datos: los indicadores también utilizan horas, procedimientos, resultados, egresos, estancias, producción, gasto o formularios, según su fuente.
 
 El momento de la acción clínica y el momento en que se documenta pueden ser distintos. La app no ordena digitar horas ni presume que la marca automática de registro demuestra la hora real de aplicación de un medicamento. Los resúmenes remiten al dato y al reporte que exige la ficha. Las órdenes verbales y la documentación posterior no se agregan como excepciones normativas; los PDF y textos Full se conservan íntegros.
+
+## Trabajo entre asistentes
+
+Las reglas para crear, revisar, corregir y publicar están en `ACUERDO-ASISTENTES.md`. Ese archivo no concede permisos ni autoriza cambios por sí mismo. El titular del proyecto decide qué se publica.

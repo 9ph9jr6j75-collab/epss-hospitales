@@ -45,6 +45,12 @@ for (const [index,queries] of variants.entries()) {
   }
 }
 assert.equal(matches(samples,'diabetes').length, samples.length);
+for (const prefix of ['CIE 10 ', 'CIE-10  ', 'CIE10', 'CIE-10']) {
+  const q=api.parseQuery(prefix+'D50');
+  assert.equal(api.cieMatches({code:'D50',label:'Ejemplo ficticio'},q),true,prefix);
+  assert.equal(api.cieMatches({code:'D51',label:'Ejemplo ficticio'},q),false,prefix);
+}
+
 assert.equal(api.cieMatches({code:'E11',label:'Diabetes mellitus tipo 2'},api.parseQuery('E10')),false);
 assert.equal(api.cieMatches({code:'E11',label:'Diabetes mellitus tipo 2'},api.parseQuery('E11 DM2')),true);
 assert.deepEqual(matches(catalog.items,'infecciones'),matches(catalog.items,'infección'));

@@ -140,11 +140,11 @@
  }
  for(const e of ['online','offline','pageshow','hashchange'])window.addEventListener(e,check);
  window.addEventListener('online',()=>navigator.serviceWorker?.getRegistration().then(reg=>reg?.update()).catch(()=>{}));
- navigator.serviceWorker?.addEventListener('controllerchange',async()=>{
+ async function verifyController(){
    await check();
-   if(!('caches' in window)||!navigator.serviceWorker?.controller)return;
+   if(updating||!('caches' in window)||!navigator.serviceWorker?.controller)return;
    try{
-     if(await caches.has(key))return;
+     if(await caches.has(key)||updating)return;
      updating=true;detailState();
      const notice=document.createElement('div');notice.className='network-hint';notice.setAttribute('role','status');
      notice.textContent='Hay una versión nueva. ';
@@ -152,6 +152,19 @@
      reload.textContent='Actualizar ahora';reload.onclick=()=>location.reload();notice.append(reload);
      banner.after(notice);
    }catch{}
+ }
+ navigator.serviceWorker?.addEventListener('controllerchange',()=>{
+   // El navegador puede cambiar de controlador antes de terminar la copia de los PDF.
+   // Esperar a que concluya la activación para comparar las versiones de la caché.
+   const worker=navigator.serviceWorker.controller;
+   if(!worker)return;
+   function ready(){
+     if(worker.state!=='activated'&&worker.state!=='redundant')return;
+     worker.removeEventListener('statechange',ready);
+     if(worker.state==='activated'&&worker===navigator.serviceWorker.controller)verifyController();
+   }
+   worker.addEventListener('statechange',ready);
+   ready();
  });
  const sources=document.getElementById('view-fuentes');
  if(sources)new MutationObserver(()=>{if(!sources.classList.contains('hidden'))check();})

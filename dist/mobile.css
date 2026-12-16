@@ -156,3 +156,11 @@
  .workspace .page-footer, .workspace #edition-strip {flex-wrap:wrap}
  .workspace .footer-links {min-width:0;max-width:100%;overflow-wrap:anywhere}
 }
+
+/* Las descripciones de los servicios se leen completas con la letra ampliada. */
+@media screen {
+ .ficha-card :is(.hospital-applicability,.card-type-label,.card-footer) {overflow-wrap:anywhere}
+}
+@media screen and (min-width:761px) and (max-width:1023px) {
+ html:is([data-reading=large],[data-reading=larger]) .cards-grid {grid-template-columns:minmax(0,1fr)}
+}

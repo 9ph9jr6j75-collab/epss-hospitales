@@ -114,3 +114,53 @@
  .footer-links{row-gap:2px}
  #topic-chips .chip{white-space:normal;max-width:100%;overflow-wrap:anywhere}
 }
+
+/* Con viewport-fit=cover, los paneles fijos no heredan el margen de la página.
+   Mantener cada control dentro del área táctil al girar o ampliar la letra. */
+@media screen {
+ :root {
+   --safe-top:env(safe-area-inset-top,0px);
+   --safe-right:env(safe-area-inset-right,0px);
+   --safe-bottom:env(safe-area-inset-bottom,0px);
+   --safe-left:env(safe-area-inset-left,0px);
+ }
+ html {scroll-padding-top:max(28px,var(--safe-top))}
+ body {padding:var(--safe-top) var(--safe-right) 0 var(--safe-left)}
+ .sidebar {top:var(--safe-top);left:var(--safe-left);bottom:var(--safe-bottom)}
+ .mobile-nav {left:var(--safe-left);right:var(--safe-right)}
+ #detail-modal {padding:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left)}
+ #detail-modal .detail-panel {max-width:100%;min-width:0}
+ #install-modal .install-panel {
+   max-height:100%
+ }
+ #install-modal {padding:max(24px,var(--safe-top)) max(24px,var(--safe-right)) max(24px,var(--safe-bottom)) max(24px,var(--safe-left))}
+ #appearance[open] {
+   inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+   max-height:min(90dvh,calc(100dvh - var(--safe-top) - var(--safe-bottom) - 24px))
+ }
+}
+@media screen and (max-width:760px) {
+ #install-modal {padding:var(--safe-top) var(--safe-right) 0 var(--safe-left)}
+ #install-modal .install-panel {max-height:min(94dvh,calc(100dvh - var(--safe-top)))}
+}
+
+@media screen {
+ /* La letra ampliada no debe ensanchar la página ni desplazar el botón de cerrar. */
+ html[data-reading] .workspace .front-tabs button b,
+ html[data-reading] .workspace .front-tabs button span,
+ html[data-reading] .ficha-card .change-pill,
+ html[data-reading] .workspace .topbar .regional-identity {
+   white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:100%
+ }
+ #detail-modal .detail-family {overflow-wrap:anywhere}
+ .workspace .page-footer, .workspace #edition-strip {flex-wrap:wrap}
+ .workspace .footer-links {min-width:0;max-width:100%;overflow-wrap:anywhere}
+}
+
+/* Las descripciones de los servicios se leen completas con la letra ampliada. */
+@media screen {
+ .ficha-card :is(.hospital-applicability,.card-type-label,.card-footer) {overflow-wrap:anywhere}
+}
+@media screen and (min-width:761px) and (max-width:1023px) {
+ html:is([data-reading=large],[data-reading=larger]) .cards-grid {grid-template-columns:minmax(0,1fr)}
+}

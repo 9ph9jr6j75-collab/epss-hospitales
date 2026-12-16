@@ -651,3 +651,17 @@
 .stats-choice summary {min-height: 44px; padding: 10px 0; font-weight: 650; cursor: pointer;}
 .stats-choice p {margin: .5rem 0;}
 #stats-switch {min-height: 44px; color: inherit; background: transparent; border: 1px solid currentColor; padding: .45rem .8rem; border-radius: .6rem;}
+
+/* El fondo claro de los avisos del panel prevalecía sobre el tema oscuro. */
+@media screen {
+ html[data-theme=dark] #detail-modal .notice:not(.amber):not(.warning):not(.pending):not(.applicability-warning) {
+   background:var(--ap-subtle);color:var(--ap-ink);border-color:var(--ap-border)
+ }
+ html[data-theme=dark] #detail-modal .notice.small > svg {color:var(--ap-accent)}
+ #detail-modal .source-difference {
+   background:var(--ap-active);color:var(--ap-ink);border-inline-start:4px solid var(--ap-accent);
+   padding:10px 14px;line-height:1.55;overflow-wrap:anywhere
+ }
+ #detail-modal .source-difference a {color:inherit;font-weight:650;text-decoration:underline}
+ #search-scopes .approximate-code {padding:8px 12px;border-inline-start:4px solid var(--ap-accent);overflow-wrap:anywhere}
+}
